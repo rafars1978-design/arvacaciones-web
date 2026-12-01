@@ -8,6 +8,7 @@ import crypto from 'crypto'
 import { fileURLToPath } from 'url'
 import Stripe from 'stripe'
 import { loadOverrides, saveOverrides, uploadImage, storeEnabled } from './store.js'
+import { signSmoobuRequest } from './smoobuAuth.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -26,6 +27,7 @@ const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@arvacaciones.com'
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin123!'
 const SMOOBU_API_KEY = process.env.SMOOBU_API_KEY || ''
 const SMOOBU_CUSTOMER_ID = process.env.SMOOBU_CUSTOMER_ID || ''
+const SMOOBU_API_SECRET = process.env.SMOOBU_API_SECRET || ''
 const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || ''
 const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || ''
 
@@ -107,16 +109,30 @@ const requireAuth = (req, res, next) => {
 
 // ─── SMOOBU API HELPERS ────────────────────────────────────────────────────────
 const smoobuHeaders = () => ({
-  'Api-Key': SMOOBU_API_KEY,
+  ...(SMOOBU_API_SECRET ? {} : { 'Api-Key': SMOOBU_API_KEY }),
   'Content-Type': 'application/json',
   'Cache-Control': 'no-cache'
 })
+
+// Desde el 31-oct-2026 Smoobu rechaza las solicitudes sin firma HMAC. Con SMOOBU_API_SECRET cada
+// llamada se firma; sin él se usa la cabecera Api-Key antigua (que Smoobu ya no acepta).
+const smoobuFetch = (url, options = {}) => {
+  if (!SMOOBU_API_SECRET) return fetch(url, options)
+  const signed = signSmoobuRequest({
+    method: options.method,
+    url,
+    body: options.body,
+    apiKey: SMOOBU_API_KEY,
+    apiSecret: SMOOBU_API_SECRET
+  })
+  return fetch(url, { ...options, headers: { ...(options.headers || {}), ...signed } })
+}
 
 /**
  * Fetch all apartments from Smoobu API including photos
  */
 const fetchSmoobuApartments = async () => {
-  const res = await fetch('https://login.smoobu.com/api/apartments', {
+  const res = await smoobuFetch('https://login.smoobu.com/api/apartments', {
     headers: smoobuHeaders()
   })
   if (!res.ok) throw new Error(`Smoobu apartments error: ${res.status}`)
@@ -131,7 +147,7 @@ const EXCLUDED_NAME_PATTERNS = [/piedra del caribe/i, /ceren[\s_-]*106/i, /muyal
 const isExcluded = (name = '') => EXCLUDED_NAME_PATTERNS.some((re) => re.test(name))
 
 const fetchSmoobuDetail = async (id) => {
-  const res = await fetch(`https://login.smoobu.com/api/apartments/${id}`, { headers: smoobuHeaders() })
+  const res = await smoobuFetch(`https://login.smoobu.com/api/apartments/${id}`, { headers: smoobuHeaders() })
   if (!res.ok) throw new Error(`Smoobu apartment ${id} error: ${res.status}`)
   return res.json()
 }
@@ -163,7 +179,7 @@ const fetchSmoobuRatesRange = async (ids, startDate, endDate) => {
     const chunk = ids.slice(i, i + 10)
     const qs = chunk.map((id) => `apartments[]=${id}`).join('&')
     try {
-      const res = await fetch(`https://login.smoobu.com/api/rates?${qs}&start_date=${startDate}&end_date=${endDate}`, { headers: smoobuHeaders() })
+      const res = await smoobuFetch(`https://login.smoobu.com/api/rates?${qs}&start_date=${startDate}&end_date=${endDate}`, { headers: smoobuHeaders() })
       if (!res.ok) throw new Error(`rates ${res.status}`)
       const body = await res.json()
       for (const id of chunk) out[id] = body?.data?.[id] || {}
@@ -202,7 +218,7 @@ const fetchSmoobuBookings = async ({ from, to, apartmentId }) => {
   for (let page = 1; page <= 10; page++) {
     const qs = new URLSearchParams({ from, to, showCancellation: 'false', pageSize: '100', page: String(page) })
     if (apartmentId) qs.set('apartmentId', String(apartmentId))
-    const res = await fetch(`https://login.smoobu.com/api/reservations?${qs}`, { headers: smoobuHeaders() })
+    const res = await smoobuFetch(`https://login.smoobu.com/api/reservations?${qs}`, { headers: smoobuHeaders() })
     if (!res.ok) throw new Error(`Smoobu reservations error: ${res.status}`)
     const body = await res.json()
     all.push(...(body.bookings || []))
@@ -312,10 +328,23 @@ const effectivePhotos = (curated, edit, smoobuImages = []) => {
 }
 
 let liveCache = { at: 0, list: null }
+let lastGoodCatalogue = null
 const LIVE_TTL_MS = 10 * 60 * 1000
 
 const buildLiveProperties = async () => {
   if (liveCache.list && Date.now() - liveCache.at < LIVE_TTL_MS) return liveCache.list
+  try {
+    return await rebuildLiveProperties()
+  } catch (err) {
+    if (lastGoodCatalogue?.length) {
+      console.error('Smoobu falló; se sirve el último catálogo bueno:', err.message)
+      return lastGoodCatalogue
+    }
+    throw err
+  }
+}
+
+const rebuildLiveProperties = async () => {
 
   const [apartments, local] = await Promise.all([fetchSmoobuApartments(), readProperties()])
   const photos = JSON.parse(await fs.readFile(photosPath, 'utf-8').catch(() => '{}'))
@@ -379,6 +408,7 @@ const buildLiveProperties = async () => {
   const inPlaya = (p) => /playa/i.test(p.location)
   sellable.sort((a, b) => Number(!inPlaya(a)) - Number(!inPlaya(b)))
   liveCache = { at: Date.now(), list: sellable, total: apartments.length }
+  if (sellable.length) lastGoodCatalogue = sellable
   return sellable
 }
 
@@ -386,7 +416,7 @@ const buildLiveProperties = async () => {
  * Check availability in Smoobu
  */
 const fetchSmoobuAvailability = async ({ arrivalDate, departureDate, guests, apartments = [] }) => {
-  const response = await fetch('https://login.smoobu.com/booking/checkApartmentAvailability', {
+  const response = await smoobuFetch('https://login.smoobu.com/booking/checkApartmentAvailability', {
     method: 'POST',
     headers: smoobuHeaders(),
     body: JSON.stringify({
@@ -421,7 +451,7 @@ const createSmoobuReservation = async ({ apartmentId, arrivalDate, departureDate
     notice: note || 'Reserva realizada en arvacaciones.com'
   }
 
-  const response = await fetch('https://login.smoobu.com/api/reservations', {
+  const response = await smoobuFetch('https://login.smoobu.com/api/reservations', {
     method: 'POST',
     headers: smoobuHeaders(),
     body: JSON.stringify(body)
@@ -532,7 +562,7 @@ const fetchBrokerBookings = async () => {
   const rows = []
   for (let page = 1; page <= 40; page++) {
     const qs = new URLSearchParams({ from, to, showCancellation: 'false', pageSize: '100', page: String(page) })
-    const res = await fetch(`https://login.smoobu.com/api/reservations?${qs}`, { headers: smoobuHeaders() })
+    const res = await smoobuFetch(`https://login.smoobu.com/api/reservations?${qs}`, { headers: smoobuHeaders() })
     if (!res.ok) throw new Error(`Smoobu reservations error: ${res.status}`)
     const body = await res.json()
     for (const b of body.bookings || []) {
@@ -915,14 +945,14 @@ app.post('/api/admin/brokers/pay', requireAuth, async (req, res) => {
   try {
     const id = String(req.body?.reservationId || '')
     if (!id) return res.status(400).json({ message: 'Falta la reserva.' })
-    const current = await fetch(`https://login.smoobu.com/api/reservations/${id}`, { headers: smoobuHeaders() })
+    const current = await smoobuFetch(`https://login.smoobu.com/api/reservations/${id}`, { headers: smoobuHeaders() })
     const booking = await current.json()
     if (!current.ok) throw new Error(booking?.detail || 'No se encontró la reserva en Smoobu.')
     const notice = String(booking.notice || '')
     if (!/BROKER:/.test(notice)) return res.status(400).json({ message: 'Esa reserva no es de un broker.' })
     if (/COMISION_PAGADA:/.test(notice)) return res.json({ ok: true, already: true })
     const stamped = `${notice} · COMISION_PAGADA:${new Date().toISOString().slice(0, 10)}`
-    const update = await fetch(`https://login.smoobu.com/api/reservations/${id}`, {
+    const update = await smoobuFetch(`https://login.smoobu.com/api/reservations/${id}`, {
       method: 'PUT',
       headers: smoobuHeaders(),
       body: JSON.stringify({ notice: stamped })
@@ -1055,7 +1085,7 @@ app.get('/api/smoobu/debug/:id', requireAuth, async (req, res) => {
     const [detail, range, resv] = await Promise.all([
       fetchSmoobuDetail(id),
       fetchSmoobuRatesRange([id], from, to),
-      fetch(`https://login.smoobu.com/api/reservations?apartmentId=${id}&from=${from}&to=${to}&showCancellation=false&pageSize=100`, { headers: smoobuHeaders() }).then((r) => r.json()).catch((e) => ({ error: e.message }))
+      smoobuFetch(`https://login.smoobu.com/api/reservations?apartmentId=${id}&from=${from}&to=${to}&showCancellation=false&pageSize=100`, { headers: smoobuHeaders() }).then((r) => r.json()).catch((e) => ({ error: e.message }))
     ])
     const bookings = (resv.bookings || []).map((b) => ({ id: b.id, type: b.type, arrival: b.arrival, departure: b.departure, channel: b.channel?.name, apt: b.apartment?.id, hasNotice: 'notice' in b, notice: String(b.notice || '').slice(0, 120), guest: b['guest-name'] }))
     res.json({ detailName: detail.name, rates: range[id], bookings, bookingsRaw: resv.error ? resv : undefined })

@@ -69,6 +69,7 @@ Edita `server/.env`:
 
 ```env
 SMOOBU_API_KEY=tu_api_key
+SMOOBU_API_SECRET=tu_api_secret
 SMOOBU_CUSTOMER_ID=tu_customer_id
 SMOOBU_USE_MOCK=false
 ```

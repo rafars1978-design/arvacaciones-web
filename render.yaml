@@ -14,5 +14,5 @@ services:
         value: 4000
       # Set these in the Render dashboard:
       # CLIENT_ORIGIN, ADMIN_EMAIL, ADMIN_PASSWORD, JWT_SECRET
-      # SMOOBU_API_KEY, SMOOBU_CUSTOMER_ID
+      # SMOOBU_API_KEY, SMOOBU_API_SECRET (par de la clave API; Smoobu exige firma HMAC desde 2026-10-31), SMOOBU_CUSTOMER_ID
       # STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
