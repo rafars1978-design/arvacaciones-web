@@ -7,6 +7,7 @@ import BookingModal from './BookingModal'
 import PropertyCarousel, { getImages } from './PropertyCarousel'
 import PropertyDetail from './PropertyDetail'
 import { localizedSummary } from '../lib/property'
+import { isStay } from '../lib/dates'
 import { useI18n } from '../lib/i18n'
 
 function Properties() {
@@ -20,6 +21,26 @@ function Properties() {
   const [error, setError] = useState('')
   const [bookingProperty, setBookingProperty] = useState(null)
   const [detailProperty, setDetailProperty] = useState(null)
+  const [sharedSearch, setSharedSearch] = useState(null)
+
+  // A shared link (?p=ID&in=..&out=..) reopens that property with its dates
+  useEffect(() => {
+    if (!properties.length) return
+    const url = new URL(window.location.href)
+    const id = url.searchParams.get('p')
+    if (!id) return
+    const property = properties.find((item) => String(item.smoobuApartmentId || item.id) === id)
+    const arrivalDate = url.searchParams.get('in')
+    const departureDate = url.searchParams.get('out')
+    if (property) {
+      if (isStay(arrivalDate, departureDate)) {
+        setSharedSearch({ arrivalDate, departureDate, guests: Number(url.searchParams.get('g')) || 1 })
+      }
+      setDetailProperty(property)
+    }
+    ;['p', 'in', 'out', 'g'].forEach((key) => url.searchParams.delete(key))
+    window.history.replaceState(null, '', url.toString())
+  }, [properties])
 
   useEffect(() => {
     const loadProperties = async () => {
@@ -269,6 +290,7 @@ function Properties() {
       {detailProperty && (
         <PropertyDetail
           property={detailProperty}
+          search={availability?.search || sharedSearch}
           onClose={() => setDetailProperty(null)}
           onReserve={(property) => { setDetailProperty(null); setBookingProperty(property) }}
         />
@@ -278,7 +300,7 @@ function Properties() {
       {bookingProperty && (
         <BookingModal
           property={bookingProperty}
-          availability={availability}
+          availability={availability || (sharedSearch ? { search: sharedSearch, availableProperties: [] } : null)}
           onClose={() => setBookingProperty(null)}
         />
       )}

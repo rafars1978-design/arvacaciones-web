@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Play, Calendar, Users, Loader2 } from 'lucide-react'
 import { api } from '../lib/api'
+import { todayISO, addDays, departureFor } from '../lib/dates'
 import { useI18n } from '../lib/i18n'
 
 function Hero() {
@@ -169,7 +170,8 @@ function Hero() {
                 <input
                   type="date"
                   value={search.arrivalDate}
-                  onChange={(e) => setSearch({ ...search, arrivalDate: e.target.value })}
+                  min={todayISO()}
+                  onChange={(e) => setSearch({ ...search, arrivalDate: e.target.value, departureDate: departureFor(e.target.value, search.departureDate) })}
                   className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary transition-colors"
                 />
               </div>
@@ -180,6 +182,7 @@ function Hero() {
                 <input
                   type="date"
                   value={search.departureDate}
+                  min={search.arrivalDate ? addDays(search.arrivalDate, 1) : todayISO()}
                   onChange={(e) => setSearch({ ...search, departureDate: e.target.value })}
                   className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary transition-colors"
                 />

@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { Send, MapPin, Phone, Clock, CheckCircle } from 'lucide-react'
 import { api } from '../lib/api'
+import { todayISO, addDays, departureFor } from '../lib/dates'
 import { buildWhatsAppLink } from '../lib/config'
 import { useI18n } from '../lib/i18n'
 
@@ -21,7 +22,10 @@ function ContactForm() {
   const [error, setError] = useState('')
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value })
+    const { name, value } = e.target
+    const next = { ...formData, [name]: value }
+    if (name === 'checkin') next.checkout = departureFor(value, formData.checkout)
+    setFormData(next)
   }
 
   const handleSubmit = async (e) => {
@@ -66,8 +70,8 @@ ${t('Mensaje')}: ${formData.message}`
                 <Input label={t('Teléfono / WhatsApp *')} name="phone" value={formData.phone} onChange={handleChange} placeholder="+52 (123) 456-7890" required />
               </div>
               <div className="grid md:grid-cols-3 gap-6">
-                <Input label={t('Check-in *')} name="checkin" type="date" value={formData.checkin} onChange={handleChange} required />
-                <Input label={t('Check-out *')} name="checkout" type="date" value={formData.checkout} onChange={handleChange} required />
+                <Input label={t('Check-in *')} name="checkin" type="date" min={todayISO()} value={formData.checkin} onChange={handleChange} required />
+                <Input label={t('Check-out *')} name="checkout" type="date" min={formData.checkin ? addDays(formData.checkin, 1) : todayISO()} value={formData.checkout} onChange={handleChange} required />
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-2">{t('Huéspedes')}</label>
                   <select name="guests" value={formData.guests} onChange={handleChange} className="w-full bg-beige border border-border rounded-xl px-4 py-4 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all">

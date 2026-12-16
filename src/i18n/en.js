@@ -216,5 +216,10 @@ export default {
   "Hola, tengo una duda sobre mi reserva con AR Vacaciones": "Hi, I have a question about my booking with AR Vacaciones",
   "Check-in": "Check-in",
   "Check-out": "Check-out",
-  "Departamentos y estudios que administramos": "Apartments and studios we manage"
+  "Departamentos y estudios que administramos": "Apartments and studios we manage",
+  "Compartir": "Share",
+  "Enlace copiado": "Link copied",
+  "Copia este enlace": "Copy this link",
+  "Mira {name} del {from} al {to}": "Check out {name} from {from} to {to}",
+  "Mira {name}": "Check out {name}"
 }

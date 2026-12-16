@@ -1,4 +1,7 @@
 import React, { useEffect, useState } from 'react'
+import ShareStay from './ShareStay'
+import { api } from '../lib/api'
+import { isStay, prettyDate } from '../lib/dates'
 import { X, MapPin, Users, Bed, Bath, Moon, Sparkles } from 'lucide-react'
 import PropertyCarousel, { getImages } from './PropertyCarousel'
 import { localizedSummary } from '../lib/property'
@@ -7,8 +10,19 @@ import { useI18n } from '../lib/i18n'
 const money = (n) => `$${Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
 
 // Full gallery + details for one property, opened by clicking its card
-function PropertyDetail({ property, onClose, onReserve }) {
-  const { t } = useI18n()
+function PropertyDetail({ property, search, onClose, onReserve }) {
+  const { t, lang } = useI18n()
+  const stay = search && isStay(search.arrivalDate, search.departureDate) ? search : null
+  const [quote, setQuote] = useState(null)
+
+  useEffect(() => {
+    if (!stay || !property.smoobuApartmentId) return undefined
+    let alive = true
+    api.getQuote({ smoobuApartmentId: property.smoobuApartmentId, arrivalDate: stay.arrivalDate, departureDate: stay.departureDate })
+      .then((q) => alive && setQuote(q))
+      .catch(() => {})
+    return () => { alive = false }
+  }, [property.smoobuApartmentId, stay?.arrivalDate, stay?.departureDate])
   const images = getImages(property)
   const [index, setIndex] = useState(0)
 
@@ -110,6 +124,17 @@ function PropertyDetail({ property, onClose, onReserve }) {
             )}
             <p className="mt-4 text-xs text-primary font-medium">{t('Precio más bajo garantizado reservando en nuestra página.')}</p>
             <p className="mt-1 text-xs text-muted">{t('10% de descuento en estancias de 7 noches o más y 20% en estancias de 30 noches o más. No aplica del 15 de diciembre al 30 de marzo.')}</p>
+            {stay && (
+              <div className="mt-4 rounded-xl bg-beige p-3 text-sm">
+                <p className="font-medium text-foreground">{prettyDate(stay.arrivalDate, lang)} → {prettyDate(stay.departureDate, lang)}</p>
+                {quote?.ok && (
+                  <p className="text-foreground mt-1">
+                    <strong className="text-lg">{money(quote.total)} {property.currency}</strong> {t('(IVA incluido)')} · {quote.nights} {quote.nights === 1 ? t('noche') : t('noches')}
+                  </p>
+                )}
+                {quote && !quote.ok && <p className="text-red-600 mt-1">{quote.reason === 'min_stay' ? t('La estancia mínima para esas fechas es de {n} noches.', { n: quote.minNights }) : t('Esas fechas no están disponibles.')}</p>}
+              </div>
+            )}
             <button
               type="button"
               onClick={() => onReserve(property)}
@@ -117,6 +142,9 @@ function PropertyDetail({ property, onClose, onReserve }) {
             >
               <Sparkles className="w-4 h-4" /> {t('Reservar')}
             </button>
+            <div className="mt-3">
+              <ShareStay property={property} stay={stay} />
+            </div>
           </aside>
         </div>
       </div>

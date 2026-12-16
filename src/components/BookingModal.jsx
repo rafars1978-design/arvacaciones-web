@@ -4,6 +4,8 @@ import { X, Calendar, Users, Loader2, CreditCard } from 'lucide-react'
 import { api } from '../lib/api'
 import { getBroker } from '../lib/broker'
 import { useI18n } from '../lib/i18n'
+import { todayISO, addDays, departureFor } from '../lib/dates'
+import ShareStay from './ShareStay'
 
 // Quote errors come from the server in Spanish; show them in the visitor's language
 const quoteMessage = (q, t) => {
@@ -16,13 +18,13 @@ const quoteMessage = (q, t) => {
 
 function BookingModal({ property, availability, onClose }) {
   const { t } = useI18n()
-  const today = new Date().toISOString().split('T')[0]
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]
+  const today = todayISO()
+  const tomorrow = addDays(today, 1)
 
   const searched = availability?.search
   const [form, setForm] = useState({
     arrivalDate: searched?.arrivalDate || tomorrow,
-    departureDate: searched?.departureDate || new Date(Date.now() + (1 + Math.max(1, property.minNights || 1)) * 86400000).toISOString().split("T")[0],
+    departureDate: searched?.departureDate || addDays(searched?.arrivalDate || tomorrow, Math.max(1, property.minNights || 1)),
     guests: Math.min(Number(searched?.guests) || 1, property.guests || 8),
     firstName: '',
     lastName: '',
@@ -76,7 +78,11 @@ function BookingModal({ property, availability, onClose }) {
 
   const handleChange = (e) => {
     const { name, value } = e.target
-    setForm((prev) => ({ ...prev, [name]: value }))
+    setForm((prev) => {
+      const next = { ...prev, [name]: value }
+      if (name === 'arrivalDate') next.departureDate = departureFor(value, prev.departureDate, property.minNights)
+      return next
+    })
   }
 
   const handleSubmit = async (e) => {
@@ -193,7 +199,7 @@ function BookingModal({ property, availability, onClose }) {
                     type="date"
                     name="departureDate"
                     value={form.departureDate}
-                    min={form.arrivalDate || today}
+                    min={form.arrivalDate ? addDays(form.arrivalDate, 1) : today}
                     onChange={handleChange}
                     required
                     className="w-full border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
@@ -320,6 +326,8 @@ function BookingModal({ property, availability, onClose }) {
                   </p>
                 )}
               </div>
+
+              <ShareStay property={property} stay={form} />
 
               {error && (
                 <div className="rounded-xl bg-red-50 border border-red-200 text-red-600 px-4 py-3 text-sm">
