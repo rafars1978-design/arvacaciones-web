@@ -34,7 +34,7 @@ function BrokersPage() {
   return (
     <main className="min-h-screen bg-beige pt-28 pb-20">
       <div className="max-w-3xl mx-auto px-4 md:px-8">
-        <Link to="/" className="inline-flex items-center gap-2 text-sm text-primary hover:underline mb-6">
+        <Link to="/" className="flex w-fit items-center gap-2 text-sm text-primary hover:underline mb-6">
           <ArrowLeft className="w-4 h-4" /> {t('Volver al inicio')}
         </Link>
 

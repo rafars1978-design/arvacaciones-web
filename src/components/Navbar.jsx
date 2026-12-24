@@ -87,7 +87,7 @@ function Navbar() {
             </div>
           </a>
 
-          <div className="hidden lg:flex items-center gap-7">
+          <div className="hidden lg:flex items-center gap-5 xl:gap-7">
             {navLinks.map((link) => (
               <a
                 key={link.id}
@@ -104,7 +104,7 @@ function Navbar() {
           <div className="hidden lg:flex items-center gap-3">
             <a
               href="tel:+529843100691"
-              className={`flex items-center gap-1.5 text-sm transition-colors ${solid ? 'text-foreground/70 hover:text-primary' : 'text-white/80 hover:text-white'}`}
+              className={`hidden xl:flex items-center gap-1.5 text-sm transition-colors ${solid ? 'text-foreground/70 hover:text-primary' : 'text-white/80 hover:text-white'}`}
             >
               <Phone className="w-4 h-4" /> +52 984 310 0691
             </a>
