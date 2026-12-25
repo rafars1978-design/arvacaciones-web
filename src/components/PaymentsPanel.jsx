@@ -9,6 +9,7 @@ function PaymentsPanel({ token }) {
   const [data, setData] = useState(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+  const [note, setNote] = useState('')
 
   const load = async () => {
     try { setError(''); setData(await api.getPayments(token)) } catch (err) { setError(err.message) }
@@ -18,7 +19,9 @@ function PaymentsPanel({ token }) {
   const review = async (id) => {
     try {
       setBusy(id); setError('')
-      await api.reviewPayment(token, id)
+      setNote('')
+      const r = await api.reviewPayment(token, id)
+      if (r.estado) setNote(`Clip responde ${r.estado}. ${r.problemas?.length ? `NO COINCIDE: ${r.problemas.join(', ')}` : 'ID, referencia, moneda e importe coinciden.'}`)
       await load()
     } catch (err) { setError(err.message) } finally { setBusy('') }
   }
@@ -35,6 +38,7 @@ function PaymentsPanel({ token }) {
         </button>
       </div>
       {error && <div className="rounded-xl bg-red-50 text-red-600 px-4 py-3 text-sm">{error}</div>}
+      {note && <div className="rounded-xl bg-background text-foreground px-4 py-3 text-sm">{note}</div>}
       {data?.storage === 'temporary' && <div className="rounded-xl bg-red-50 text-red-600 px-4 py-3 text-sm">Almacenamiento temporal: esta lista se borra al reiniciar. Concilia contra el panel de Clip.</div>}
       {data && data.rows.length === 0 && <p className="text-sm text-muted">No hay cobros web registrados.</p>}
       {data && data.rows.length > 0 && (

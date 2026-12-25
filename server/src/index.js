@@ -10,6 +10,7 @@ import Stripe from 'stripe'
 import { loadOverrides, saveOverrides, uploadImage, storeEnabled } from './store.js'
 import { signSmoobuRequest } from './smoobuAuth.js'
 import { createClipConfirm } from './clipConfirm.js'
+import { checkPayment } from './clipPayment.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -1281,8 +1282,22 @@ app.get('/api/admin/pagos', requireAuth, (_, res) => {
 // Vuelve a preguntar a Clip por un cobro (por si el aviso no llegó)
 app.post('/api/admin/pagos/:id/revisar', requireAuth, async (req, res) => {
   if (!clipEnabled) return res.status(409).json({ message: 'Clip no está configurado.' })
-  const code = await clipConfirm({ id: req.params.id })
-  return res.status(code === 200 ? 200 : 502).json({ ok: code === 200 })
+  const id = req.params.id
+  const pending = pendingBookings.get(id)
+  if (!pending) return res.status(404).json({ message: 'Cobro no encontrado.' })
+  // Comprueba, aun sin pago, que Clip devuelva los datos con los que se verificará
+  let check = null
+  try {
+    const answer = await fetch(`https://api.payclip.com/v2/checkout/${encodeURIComponent(id)}`, { headers: clipHeaders() })
+    if (!answer.ok) throw new Error(`Clip status ${answer.status}`)
+    const status = await answer.json()
+    check = { estado: status.status || '', problemas: checkPayment({ ...status, status: 'CHECKOUT_COMPLETED' }, pending).problems }
+  } catch (err) {
+    console.error('[Clip] revisión:', err.message)
+    return res.status(502).json({ message: 'No se pudo consultar Clip.' })
+  }
+  const code = await clipConfirm({ id })
+  return res.status(code === 200 ? 200 : 502).json({ ok: code === 200, ...check })
 })
 
 app.post('/api/clip/webhook', async (req, res) => {

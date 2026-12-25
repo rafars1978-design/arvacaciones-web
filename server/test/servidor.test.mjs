@@ -145,7 +145,10 @@ test('conciliación: la solicitud sobrevive al reinicio, se revisa desde el admi
     const [row] = (await b.call('/api/admin/pagos', undefined, admin)).body.rows
     assert.equal(row.state, 'sin_pago')
     assert.ok(!JSON.stringify(row).includes('huesped@'))
-    assert.equal((await b.call(`/api/admin/pagos/${row.id}/revisar`, {}, admin)).status, 200)
+    const checked = (await b.call(`/api/admin/pagos/${row.id}/revisar`, {}, admin)).body
+    assert.deepEqual(checked.problemas, [])
+    assert.equal(checked.estado, 'CHECKOUT_COMPLETED')
+    assert.equal((await b.call('/api/admin/pagos/otro-id-12345/revisar', {}, admin)).status, 404)
     const list = (await b.call('/api/admin/pagos', undefined, admin)).body.rows
     assert.equal(list.length, 1)
     assert.equal(list[0].state, 'reservada')
