@@ -101,11 +101,15 @@ const requireAuth = (req, res, next) => {
   if (!token) return res.status(401).json({ message: 'Autenticación requerida.' })
   try {
     req.user = jwt.verify(token, JWT_SECRET)
-    next()
   } catch {
-    res.status(401).json({ message: 'Token inválido o expirado.' })
+    return res.status(401).json({ message: 'Token inválido o expirado.' })
   }
+  if (req.user?.role !== 'admin') return res.status(403).json({ message: 'Sin permiso.' })
+  return next()
 }
+
+// Programa anterior de brokers cerrado: solo queda la consulta histórica
+const legacyClosed = (_, res) => res.status(423).json({ message: 'El programa anterior está cerrado. No se crean códigos ni se marcan comisiones pagadas.' })
 
 // ─── SMOOBU API HELPERS ────────────────────────────────────────────────────────
 const smoobuHeaders = () => ({
@@ -738,10 +742,7 @@ app.get('/api/smoobu/apartments', requireAuth, async (_, res) => {
 })
 
 // Public: is this broker code valid? (used by the ?b=CODE links)
-app.get('/api/brokers/:code', async (req, res) => {
-  const broker = await findBroker(req.params.code)
-  res.json(broker ? { valid: true, code: String(broker.code).toUpperCase(), name: broker.name } : { valid: false })
-})
+app.get('/api/brokers/:code', (_, res) => res.json({ valid: false }))
 
 // Admin: what the public site shows today (live from Smoobu) and why anything is hidden
 app.get('/api/admin/catalog', requireAuth, async (req, res) => {
@@ -898,20 +899,7 @@ app.get('/api/admin/brokers', requireAuth, async (_, res) => {
   res.json({ brokers: brokers.map((b) => ({ code: b.code, name: b.name, rate: b.rate, active: !revokedCodes().includes(b.code) })), siteUrl: SITE_URL })
 })
 
-// Admin: register a broker -> returns the signed code and link to hand over
-app.post('/api/admin/brokers', requireAuth, async (req, res) => {
-  const name = String(req.body?.name || '').trim().slice(0, 60)
-  const percent = Math.round(Number(req.body?.percent ?? 10))
-  if (brokerSlug(name).length < 2) return res.status(400).json({ message: 'Escribe el nombre del broker (mínimo 2 letras).' })
-  if (!(percent >= 1 && percent <= 30)) return res.status(400).json({ message: 'La comisión debe estar entre 1% y 30%.' })
-  const code = makeBrokerCode(name, percent)
-  const registry = await readRegistry()
-  if (!registry.some((b) => b.code === code)) {
-    registry.push({ code, name, rate: percent / 100, createdAt: new Date().toISOString() })
-    await saveRegistry(registry)
-  }
-  res.status(201).json({ broker: { code, name, rate: percent / 100, active: true }, link: `${SITE_URL}/?b=${code}` })
-})
+app.post('/api/admin/brokers', requireAuth, legacyClosed)
 
 app.get('/api/admin/brokers/report', requireAuth, async (_, res) => {
   try {
@@ -940,30 +928,7 @@ app.get('/api/admin/brokers/report', requireAuth, async (_, res) => {
   }
 })
 
-// Admin: mark one commission as paid (adds a tag to the reservation notes in Smoobu)
-app.post('/api/admin/brokers/pay', requireAuth, async (req, res) => {
-  try {
-    const id = String(req.body?.reservationId || '')
-    if (!id) return res.status(400).json({ message: 'Falta la reserva.' })
-    const current = await smoobuFetch(`https://login.smoobu.com/api/reservations/${id}`, { headers: smoobuHeaders() })
-    const booking = await current.json()
-    if (!current.ok) throw new Error(booking?.detail || 'No se encontró la reserva en Smoobu.')
-    const notice = String(booking.notice || '')
-    if (!/BROKER:/.test(notice)) return res.status(400).json({ message: 'Esa reserva no es de un broker.' })
-    if (/COMISION_PAGADA:/.test(notice)) return res.json({ ok: true, already: true })
-    const stamped = `${notice} · COMISION_PAGADA:${new Date().toISOString().slice(0, 10)}`
-    const update = await smoobuFetch(`https://login.smoobu.com/api/reservations/${id}`, {
-      method: 'PUT',
-      headers: smoobuHeaders(),
-      body: JSON.stringify({ notice: stamped })
-    })
-    if (!update.ok) throw new Error(`Smoobu no permitió actualizar la nota (${update.status}).`)
-    res.json({ ok: true })
-  } catch (err) {
-    console.error(err)
-    res.status(500).json({ message: err.message })
-  }
-})
+app.post('/api/admin/brokers/pay', requireAuth, legacyClosed)
 
 // CRUD properties
 app.post('/api/properties', requireAuth, async (req, res) => {
@@ -1152,16 +1117,8 @@ app.post('/api/bookings/checkout', async (req, res) => {
         return res.status(502).json({ message: tr(req, 'No pudimos iniciar el pago con Clip. Intenta de nuevo.') })
       }
 
-      const broker = await findBroker(req.body?.brokerCode)
-      const commissionRate = broker ? Number(broker.rate ?? 0.1) : 0
-      // Commission base: lodging after any stay discount (no cleaning fee, no IVA)
-      const commissionUsd = broker && known?.ok ? round2(known.lodging * commissionRate) : 0
-
       const pending = {
         bookingRef,
-        broker: broker ? String(broker.code).toUpperCase() : '',
-        commissionRate,
-        commissionUsd,
         paymentRequestId: clipData.payment_request_id,
         smoobuApartmentId: String(smoobuApartmentId || ''),
         propertyName,
@@ -1277,7 +1234,7 @@ app.post('/api/clip/webhook', async (req, res) => {
           adults: pending.guests,
           price: pending.totalUsd,
           currency: pending.currency,
-          note: `Reserva web arvacaciones.site · Pago Clip ${pending.bookingRef} · $${pending.amountMxn} MXN (TC ${pending.fxRate})${pending.broker ? ` · BROKER:${pending.broker} · COMISION_USD:${pending.commissionUsd}` : ''}`
+          note: `Reserva web arvacaciones.site · Pago Clip ${pending.bookingRef} · $${pending.amountMxn} MXN (TC ${pending.fxRate})`
         })
         console.log(`[Clip] Smoobu reservation created: ${reservation.id} (${pending.bookingRef})`)
       } catch (err) {
