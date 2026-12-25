@@ -4,6 +4,7 @@ import { auth } from '../lib/auth'
 import BrokersPanel from '../components/BrokersPanel'
 import ProgramPanel from '../components/ProgramPanel'
 import PaymentsPanel from '../components/PaymentsPanel'
+import SocialPanel from '../components/SocialPanel'
 import CatalogPanel from '../components/CatalogPanel'
 import { Lock, LogOut } from 'lucide-react'
 
@@ -114,6 +115,7 @@ function AdminPage() {
         </div>
 
         <PaymentsPanel token={token} />
+        <SocialPanel token={token} />
         <ProgramPanel token={token} />
         <BrokersPanel token={token} />
         <CatalogPanel token={token} />

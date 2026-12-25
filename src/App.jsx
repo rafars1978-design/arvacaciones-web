@@ -16,6 +16,7 @@ import LegalPage from './pages/LegalPage'
 import BrokersPage from './pages/BrokersPage'
 import PortalPage from './pages/PortalPage'
 import { captureBroker } from './lib/broker'
+import { captureOrigin } from './lib/origin'
 import { MessageCircle } from 'lucide-react'
 import { buildWhatsAppLink } from './lib/config'
 import { useI18n } from './lib/i18n'
@@ -77,7 +78,7 @@ function Layout() {
 }
 
 function App() {
-  useEffect(() => { captureBroker() }, [])
+  useEffect(() => { captureOrigin(); captureBroker() }, [])
 
   return (
     <HashRouter>

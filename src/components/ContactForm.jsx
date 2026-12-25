@@ -4,6 +4,7 @@ import { Send, MapPin, Phone, Clock, CheckCircle } from 'lucide-react'
 import { api } from '../lib/api'
 import { todayISO, addDays, departureFor } from '../lib/dates'
 import { buildWhatsAppLink } from '../lib/config'
+import { getOrigin } from '../lib/origin'
 import { useI18n } from '../lib/i18n'
 
 function ContactForm() {
@@ -32,7 +33,7 @@ function ContactForm() {
     e.preventDefault()
     try {
       setError('')
-      await api.submitContact(formData)
+      await api.submitContact({ ...formData, origin: getOrigin() })
       setSubmitted(true)
       setTimeout(() => setSubmitted(false), 5000)
     } catch (err) {

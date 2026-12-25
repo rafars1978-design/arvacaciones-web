@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { X, Calendar, Users, Loader2, CreditCard } from 'lucide-react'
 import { api } from '../lib/api'
 import { getBroker } from '../lib/broker'
+import { getOrigin } from '../lib/origin'
 import { useI18n } from '../lib/i18n'
 import { todayISO, addDays, departureFor } from '../lib/dates'
 import ShareStay from './ShareStay'
@@ -108,6 +109,7 @@ function BookingModal({ property, availability, onClose }) {
         propertyName: property.name,
         brokerCode: getBroker()?.code || '',
         acceptNonRefundable,
+        origin: getOrigin(),
         arrivalDate: form.arrivalDate,
         departureDate: form.departureDate,
         guests: Number(form.guests),

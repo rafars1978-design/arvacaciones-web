@@ -36,8 +36,8 @@ function Footer() {
             <p className="text-white/70 leading-relaxed mb-6">{t('Departamentos y estudios vacacionales en Playa del Carmen, Tulum y Mahahual. Reserva directo, con disponibilidad y precios en tiempo real.')}</p>
             <div className="flex gap-3">
               {[
-                { href: 'https://instagram.com', icon: <Instagram className="w-5 h-5" />, hover: 'hover:bg-primary' },
-                { href: 'https://facebook.com', icon: <Facebook className="w-5 h-5" />, hover: 'hover:bg-primary' },
+                { href: 'https://www.instagram.com/arvacaciones/', icon: <Instagram className="w-5 h-5" />, hover: 'hover:bg-primary' },
+                { href: 'https://www.facebook.com/profile.php?id=61553757758567', icon: <Facebook className="w-5 h-5" />, hover: 'hover:bg-primary' },
                 { href: buildWhatsAppLink(t('Hola, quiero información de AR Vacaciones')), icon: <Phone className="w-5 h-5" />, hover: 'hover:bg-green-500' },
               ].map((item) => (
                 <motion.a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" className={`w-10 h-10 bg-white/10 ${item.hover} rounded-lg flex items-center justify-center transition-all`} whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>

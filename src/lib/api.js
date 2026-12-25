@@ -53,6 +53,7 @@ export const api = {
     updateProperty: (id, body, token) => request(`/properties/${id}`, { method: 'PUT', body: JSON.stringify(body), token }),
     deleteProperty: (id, token) => request(`/properties/${id}`, { method: 'DELETE', token }),
     // Booking & Stripe
+    getSocial: (token) => request('/admin/social', { token }),
     getPayments: (token) => request('/admin/pagos', { headers: { Authorization: `Bearer ${token}` } }),
     reviewPayment: (token, id) => request(`/admin/pagos/${id}/revisar`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } }),
     getBroker: (code) => request(`/brokers/${encodeURIComponent(code)}`),

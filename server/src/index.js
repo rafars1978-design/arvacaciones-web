@@ -8,6 +8,7 @@ import crypto from 'crypto'
 import { fileURLToPath } from 'url'
 import Stripe from 'stripe'
 import { loadOverrides, saveOverrides, uploadImage, storeEnabled } from './store.js'
+import { createSocial, cleanOrigin } from './social.js'
 import { signSmoobuRequest } from './smoobuAuth.js'
 import { createClipConfirm } from './clipConfirm.js'
 import { checkPayment } from './clipPayment.js'
@@ -535,6 +536,7 @@ const savePending = () => {
   return saving
 }
 await loadPending()
+const social = await createSocial({ pendingPath })
 
 // ─── BROKERS ───────────────────────────────────────────────────────────────────
 // Brokers live in data/brokers.json: [{ "code": "MARIA", "name": "Maria Lopez", "rate": 0.10, "active": true }]
@@ -623,6 +625,7 @@ const MESSAGES = {
   'Esas fechas no están disponibles.': { en: 'Those dates are not available.', fr: 'Ces dates ne sont pas disponibles.', de: 'Diese Daten sind nicht verfügbar.' },
   'La fecha de salida debe ser posterior a la de llegada.': { en: 'The check-out date must be after the check-in date.', fr: "La date de départ doit être postérieure à la date d'arrivée.", de: 'Das Abreisedatum muss nach dem Anreisedatum liegen.' },
   'No pudimos confirmar la disponibilidad. Intenta de nuevo.': { en: "We couldn't confirm availability. Please try again.", fr: "Nous n'avons pas pu confirmer la disponibilité. Veuillez réessayer.", de: 'Wir konnten die Verfügbarkeit nicht bestätigen. Bitte versuchen Sie es erneut.' },
+  'No pudimos guardar el mensaje. Escríbenos por WhatsApp.': { en: "We couldn't save your message. Please write to us on WhatsApp.", fr: "Impossible d'enregistrer votre message. Écrivez-nous sur WhatsApp.", de: 'Ihre Nachricht konnte nicht gespeichert werden. Bitte schreiben Sie uns per WhatsApp.' },
   'No pudimos iniciar el pago con Clip. Intenta de nuevo.': { en: "We couldn't start the payment. Please try again.", fr: 'Impossible de lancer le paiement. Veuillez réessayer.', de: 'Die Zahlung konnte nicht gestartet werden. Bitte versuchen Sie es erneut.' },
   'Faltan campos requeridos para la reserva.': { en: 'Some required booking fields are missing.', fr: 'Des champs obligatoires de la réservation sont manquants.', de: 'Erforderliche Buchungsfelder fehlen.' },
   'arrivalDate y departureDate son obligatorios.': { en: 'Check-in and check-out dates are required.', fr: "Les dates d'arrivée et de départ sont obligatoires.", de: 'An- und Abreisedatum sind erforderlich.' },
@@ -1114,7 +1117,8 @@ app.post('/api/bookings/checkout', async (req, res) => {
       currency,
       propertyName,
       brokerCode,
-      acceptNonRefundable
+      acceptNonRefundable,
+      origin
     } = req.body || {}
 
     if (!propertyId || !arrivalDate || !departureDate || !email) {
@@ -1182,6 +1186,7 @@ app.post('/api/bookings/checkout', async (req, res) => {
         ...(known?.ok ? { lodgingUsd: known.lodging, lodgingMxnCents: Math.round(known.lodging * rate * 100) } : {}),
         ...(brokerCode ? { brokerCodeRaw: String(brokerCode).slice(0, 40) } : {}),
         ...(known?.ok ? brokerPortal.attribute(brokerCode, { email, phone }) : {}),
+        ...(cleanOrigin(origin) ? { origin } : {}),
         paid: false,
         createdAt: new Date().toISOString()
       }
@@ -1189,6 +1194,7 @@ app.post('/api/bookings/checkout', async (req, res) => {
       if (clipData.payment_request_id) pendingBookings.set(String(clipData.payment_request_id), pending)
       // Sin solicitud guardada no se envía al huésped a pagar
       if (!(await savePending())) return res.status(502).json({ message: tr(req, 'No pudimos iniciar el pago con Clip. Intenta de nuevo.') })
+      social.count(origin, 'reserva_iniciada')
       console.log(`[Clip] Pago creado ${bookingRef} — ${propertyName} ${arrivalDate}→${departureDate} $${amountMxn} MXN`)
       return res.json({ url: clipData.payment_request_url, bookingRef, mode: 'clip' })
     }
@@ -1384,20 +1390,21 @@ app.post('/api/stripe/webhook', async (req, res) => {
 // Contact
 app.post('/api/contact', async (req, res) => {
   try {
-    const payload = req.body || {}
-    const inquiryDir = path.join(__dirname, 'data')
-    const inquiryPath = path.join(inquiryDir, 'inquiries.json')
-    let inquiries = []
-    try {
-      const existing = await fs.readFile(inquiryPath, 'utf-8')
-      inquiries = JSON.parse(existing)
-    } catch {}
-    inquiries.unshift({ id: `inq_${Date.now()}`, createdAt: new Date().toISOString(), ...payload })
-    await fs.writeFile(inquiryPath, JSON.stringify(inquiries, null, 2), 'utf-8')
+    await social.addLead(req.body || {})
     res.status(201).json({ ok: true })
   } catch (err) {
-    res.status(500).json({ message: err.message })
+    console.error('[Contacto]', err.message) // nunca se registra el contenido del mensaje
+    res.status(err.status || 500).json({ message: tr(req, 'No pudimos guardar el mensaje. Escríbenos por WhatsApp.') })
   }
+})
+
+app.post('/api/track', (req, res) => {
+  social.count(req.body?.r, req.body?.e)
+  res.status(204).end()
+})
+
+app.get('/api/admin/social', requireAuth, (_, res) => {
+  res.json(social.report([...pendingBookings.entries()].filter(([key, v]) => key === String(v.paymentRequestId)).map(([, v]) => v)))
 })
 
 // Global error handler
