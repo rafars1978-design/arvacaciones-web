@@ -52,7 +52,7 @@ const PAGES = {
         'Todas las reservas hechas en este sitio se realizan con tarifa no reembolsable. Una vez confirmado el pago, no se hacen reembolsos por cancelación, salida anticipada o no presentación.',
         'Antes de pagar, revisa con cuidado las fechas, la propiedad y el número de huéspedes.'
       ]],
-      ['Cambios de fechas', ['Si necesitas modificar tu reserva, escríbenos por WhatsApp al +52 984 310 0691 con tu nombre y la referencia de tu reserva (comienza con ARV-). Cualquier cambio queda sujeto a disponibilidad y a nuestra aprobación.']],
+      ['Cambios de fechas', ['Puedes cambiar las fechas si nos lo pides al menos 72 horas antes de tu llegada (15:00, hora de Playa del Carmen), sujeto a disponibilidad. Se mantiene el número de noches; si las nuevas fechas cuestan más, pagas la diferencia, y si cuestan menos no hay devolución. Escríbenos por WhatsApp al +52 984 310 0691 con tu nombre y la referencia (comienza con ARV-). Nada de esta política limita los derechos que la ley te reconoce.']],
       ['Casos especiales', ['Si por causa nuestra no podemos darte el alojamiento reservado, te ofreceremos una alternativa equivalente o la devolución de lo pagado.']]
     ]
   },

@@ -11,6 +11,7 @@ import { loadOverrides, saveOverrides, uploadImage, storeEnabled } from './store
 import { signSmoobuRequest } from './smoobuAuth.js'
 import { createClipConfirm } from './clipConfirm.js'
 import { checkPayment } from './clipPayment.js'
+import { createBrokerPortal } from './brokers/portal.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -618,6 +619,7 @@ const fetchBrokerBookings = async () => {
 
 // ─── MESSAGES SHOWN TO GUESTS (es/en/fr/de) ────────────────────────────────────
 const MESSAGES = {
+  'Debes aceptar la tarifa no reembolsable para continuar.': { en: 'You must accept the non-refundable rate to continue.', fr: 'Vous devez accepter le tarif non remboursable pour continuer.', de: 'Sie müssen den nicht erstattbaren Tarif akzeptieren, um fortzufahren.' },
   'Esas fechas no están disponibles.': { en: 'Those dates are not available.', fr: 'Ces dates ne sont pas disponibles.', de: 'Diese Daten sind nicht verfügbar.' },
   'La fecha de salida debe ser posterior a la de llegada.': { en: 'The check-out date must be after the check-in date.', fr: "La date de départ doit être postérieure à la date d'arrivée.", de: 'Das Abreisedatum muss nach dem Anreisedatum liegen.' },
   'No pudimos confirmar la disponibilidad. Intenta de nuevo.': { en: "We couldn't confirm availability. Please try again.", fr: "Nous n'avons pas pu confirmer la disponibilité. Veuillez réessayer.", de: 'Wir konnten die Verfügbarkeit nicht bestätigen. Bitte versuchen Sie es erneut.' },
@@ -650,6 +652,7 @@ app.get('/api/health', (_, res) => {
     smoobu: useMock ? 'mock' : 'live',
     clip: clipEnabled ? 'configured' : 'not configured',
     pendingStorage: process.env.PENDING_PATH ? 'persistent' : 'temporary',
+    brokerPortal: brokerPortal.enabled() ? 'on' : 'off',
     stripe: stripe ? 'configured' : 'not configured'
   })
 })
@@ -766,8 +769,18 @@ app.get('/api/smoobu/apartments', requireAuth, async (_, res) => {
   }
 })
 
-// Public: is this broker code valid? (used by the ?b=CODE links)
-app.get('/api/brokers/:code', (_, res) => res.json({ valid: false }))
+// Programa de brokers nuevo: apagado salvo BROKER_PORTAL=on
+const brokerPortal = createBrokerPortal({
+  enabled: process.env.BROKER_PORTAL === 'on',
+  file: path.join(path.dirname(pendingPath), 'brokers-v2.json'),
+  jwtSecret: JWT_SECRET,
+  requireAdmin: requireAuth,
+  getBookings: () => [...pendingBookings.entries()].filter(([key, v]) => key === String(v.paymentRequestId)).map(([, v]) => v),
+  quote: (args) => computeQuote(args),
+  toMxn: (amount, currency) => toMxn(amount, currency),
+  siteUrl: SITE_URL
+})
+app.use('/api', brokerPortal.router)
 
 // Admin: what the public site shows today (live from Smoobu) and why anything is hidden
 app.get('/api/admin/catalog', requireAuth, async (req, res) => {
@@ -1099,11 +1112,17 @@ app.post('/api/bookings/checkout', async (req, res) => {
       phone,
       totalPrice,
       currency,
-      propertyName
+      propertyName,
+      brokerCode,
+      acceptNonRefundable
     } = req.body || {}
 
     if (!propertyId || !arrivalDate || !departureDate || !email) {
       return res.status(400).json({ message: tr(req, 'Faltan campos requeridos para la reserva.') })
+    }
+
+    if (acceptNonRefundable !== true) {
+      return res.status(400).json({ message: tr(req, 'Debes aceptar la tarifa no reembolsable para continuar.') })
     }
 
     // Never trust the browser's total: re-price the stay from Smoobu rates
@@ -1158,6 +1177,11 @@ app.post('/api/bookings/checkout', async (req, res) => {
         currency: currencyCode,
         amountMxn,
         fxRate: rate,
+        // Condiciones aceptadas y base de comisión (hospedaje, sin limpieza ni IVA), congeladas aquí
+        terms: { version: 'NR-72H-2026-12', acceptedAt: new Date().toISOString() },
+        ...(known?.ok ? { lodgingUsd: known.lodging, lodgingMxnCents: Math.round(known.lodging * rate * 100) } : {}),
+        ...(brokerCode ? { brokerCodeRaw: String(brokerCode).slice(0, 40) } : {}),
+        ...(known?.ok ? brokerPortal.attribute(brokerCode, { email, phone }) : {}),
         paid: false,
         createdAt: new Date().toISOString()
       }

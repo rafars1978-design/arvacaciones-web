@@ -222,5 +222,6 @@ export default {
   "Copia este enlace": "Copy this link",
   "Mira {name} del {from} al {to}": "Check out {name} from {from} to {to}",
   "Mira {name}": "Check out {name}",
-  "¡Pago recibido! Estamos confirmando tu reserva.": "Payment received! We are confirming your booking."
+  "¡Pago recibido! Estamos confirmando tu reserva.": "Payment received! We are confirming your booking.",
+  "Entiendo que la tarifa no es reembolsable y que puedo cambiar fechas con al menos 72 horas de anticipación, según disponibilidad y pagando la diferencia.": "I understand this rate is non-refundable and that I can change dates at least 72 hours before arrival, subject to availability and paying any difference."
 }

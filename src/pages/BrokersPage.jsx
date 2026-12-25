@@ -7,19 +7,20 @@ import { BROKERS_I18N } from '../i18n/legal'
 
 const ES = {
   badge: 'Programa de brokers',
-  title: ['Reserva para tus clientes.', 'Gana 10%.'],
+  title: ['Reserva para tus clientes.', 'Gana hasta 8%.'],
   intro: 'Sin cotizaciones ni negociar comisiones: compartes tu enlace, tu cliente reserva con el precio más bajo garantizado y tú recibes tu comisión.',
   steps: [
     ['Recibes tu enlace', 'Te damos un enlace personal de nuestra página. Es tuyo y no cambia.'],
     ['Lo compartes o reservas tú', 'Mándaselo a tus clientes, o entra tú mismo con tu enlace y reserva para ellos. Los precios y la disponibilidad son los de la página, en tiempo real.'],
-    ['Cobras tu comisión', 'Cada reserva hecha desde tu enlace queda registrada a tu nombre. Te pagamos el 10% de comisión después del check-out del huésped.']
+    ['Cobras tu comisión', 'Cada reserva hecha desde tu enlace queda registrada a tu nombre. Tu porcentaje crece con las noches cobradas en el mes.']
   ],
   termsTitle: 'Condiciones',
   terms: [
-    'La comisión es del 10% sobre la tarifa de hospedaje de la reserva, después de descuentos y sin incluir limpieza ni IVA.',
-    'Se paga una vez que el huésped completa su estancia. Las reservas canceladas no generan comisión.',
-    'Aplica a reservas pagadas en línea desde tu enlace personal.'
+    '1 a 5 noches en el mes: 5%. 6 a 15: 6%. 16 a 30: 7%. 31 o más: 8%. El porcentaje del mes se aplica a todas las reservas de ese mes.',
+    'Se calcula sobre el hospedaje, después de descuentos y sin limpieza ni IVA, en el mes en que la reserva se cobra completa.',
+    'Cada comisión se revisa; cancelaciones, reembolsos, contracargos o indicios de fraude pueden retenerla o anularla. Los pagos de comisiones se activan cuando se apruebe la revisión antifraude.'
   ],
+  login: 'Entrar al portal de brokers',
   cta: 'Pedir mi enlace por WhatsApp',
   wa: 'Hola, quiero ser broker de AR Vacaciones y recibir mi enlace'
 }
@@ -74,6 +75,7 @@ function BrokersPage() {
         >
           {c.cta}
         </a>
+        <Link to="/portal" className="inline-block ml-4 mt-3 underline text-primary font-semibold">{c.login}</Link>
       </div>
     </main>
   )

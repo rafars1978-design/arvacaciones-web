@@ -14,6 +14,7 @@ import AdminPage from './pages/AdminPage'
 import BookingSuccessPage from './pages/BookingSuccessPage'
 import LegalPage from './pages/LegalPage'
 import BrokersPage from './pages/BrokersPage'
+import PortalPage from './pages/PortalPage'
 import { captureBroker } from './lib/broker'
 import { MessageCircle } from 'lucide-react'
 import { buildWhatsAppLink } from './lib/config'
@@ -51,6 +52,7 @@ function Layout() {
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/booking/success" element={<BookingSuccessPage />} />
         <Route path="/brokers" element={<BrokersPage />} />
+        <Route path="/portal" element={<PortalPage />} />
         <Route path="/terminos" element={<LegalPage page="terminos" />} />
         <Route path="/privacidad" element={<LegalPage page="privacidad" />} />
         <Route path="/cancelacion" element={<LegalPage page="cancelacion" />} />

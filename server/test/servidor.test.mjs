@@ -80,7 +80,7 @@ async function start() {
   return { call, stop, log: () => log }
 }
 
-const STAY = { propertyId: 'p', smoobuApartmentId: '111', arrivalDate: '2027-03-01', departureDate: '2027-03-04', guests: 2, firstName: 'María José', lastName: 'Prueba', email: 'huesped@example.test', phone: '+520000000000', propertyName: 'Demo', totalPrice: 1, currency: 'USD' }
+const STAY = { propertyId: 'p', smoobuApartmentId: '111', arrivalDate: '2027-03-01', departureDate: '2027-03-04', guests: 2, firstName: 'María José', lastName: 'Prueba', email: 'huesped@example.test', phone: '+520000000000', propertyName: 'Demo', totalPrice: 1, currency: 'USD', acceptNonRefundable: true }
 const hook = (c) => new URL(c.webhook_url).pathname + new URL(c.webhook_url).search
 const notify = (s, c) => s.call(hook(c), { id: c.id, origin: 'checkout-api', event_type: 'UPDATE' })
 const dataFile = join(dir, 'pendientes.json')
@@ -190,4 +190,116 @@ test('archivo de solicitudes dañado: el servidor no arranca ni lo sobrescribe',
   await s.stop()
   assert.equal(readFileSync(dataFile, 'utf8'), '{roto')
   assert.match(s.log(), /SyntaxError/)
+})
+
+const portalFile = () => join(dir, 'brokers-v2.json')
+const newBroker = async (s, body) => {
+  const made = (await s.call('/api/admin/program/brokers', body, admin)).body
+  const { token } = (await s.call('/api/portal/login', { code: made.code, key: made.key })).body
+  return { ...made, token }
+}
+const activate = (s, b) => s.call('/api/portal/terms', { accept: true, version: 'BR-2026-12' }, b.token)
+
+test('portal apagado por defecto: sin endpoints ni atribución, el cobro sigue igual', async () => {
+  reset()
+  rmSync(dataFile, { force: true })
+  rmSync(portalFile(), { force: true })
+  const s = await start()
+  try {
+    assert.equal((await s.call('/api/health')).body.brokerPortal, 'off')
+    assert.equal((await s.call('/api/portal/login', { code: 'X', key: 'Y' })).status, 404)
+    assert.equal((await s.call('/api/admin/program/brokers', { name: 'Ana' }, admin)).status, 404)
+    assert.deepEqual((await s.call('/api/brokers/ARXXXXXX')).body, { valid: false })
+    assert.equal((await s.call('/api/bookings/checkout', { ...STAY, brokerCode: 'ARXXXXXX' })).status, 200)
+  } finally { await s.stop() }
+})
+
+test('alta, acceso, atribución, comisión, revisión y cambio de fechas', async () => {
+  env.BROKER_PORTAL = 'on'
+  reset()
+  rmSync(dataFile, { force: true })
+  rmSync(portalFile(), { force: true })
+  let s = await start()
+  let laura, ana, beto
+  try {
+    assert.equal((await s.call('/api/admin/program/brokers', { name: 'Ana' })).status, 401)
+    laura = await newBroker(s, { name: 'Laura', role: 'manager' })
+    ana = await newBroker(s, { name: 'Ana', email: 'ana@example.test', phone: '9840000001' })
+    beto = await newBroker(s, { name: 'Beto' })
+    assert.equal((await s.call('/api/admin/program/brokers', { name: 'Otra', role: 'manager' }, admin)).status, 409)
+    assert.doesNotMatch(readFileSync(portalFile(), 'utf8'), new RegExp(ana.key))
+    assert.equal((await s.call('/api/portal/login', { code: ana.code, key: beto.key })).status, 401)
+    // sin aceptar condiciones no hay reporte ni atribución
+    assert.equal((await s.call(`/api/brokers/${ana.code}`)).body.valid, false)
+    for (const b of [laura, ana, beto]) assert.equal((await activate(s, b)).status, 200)
+    assert.equal((await s.call(`/api/brokers/${ana.code}`)).body.valid, true)
+    // un broker no entra al admin ni el admin al portal
+    assert.equal((await s.call('/api/admin/program/report', undefined, ana.token)).status, 403)
+    assert.equal((await s.call('/api/admin/pagos', undefined, laura.token)).status, 403)
+    assert.equal((await s.call('/api/portal/report', undefined, admin)).status, 401)
+
+    assert.equal((await s.call('/api/bookings/checkout', { ...STAY, acceptNonRefundable: false })).status, 400)
+    const buy = (code, a, d, extra) => s.call('/api/bookings/checkout', { ...STAY, brokerCode: code, arrivalDate: a, departureDate: d, ...extra })
+    await buy(ana.code, '2027-03-01', '2027-03-04')
+    await buy(ana.code, '2027-03-05', '2027-03-08')
+    await buy(beto.code, '2027-03-10', '2027-03-12')
+    await buy(laura.code, '2027-03-14', '2027-03-16')
+    await buy(beto.code, '2027-03-20', '2027-03-22') // nunca se paga
+    set((w) => w.checkouts.slice(0, 4).forEach((c) => { c.status = 'CHECKOUT_COMPLETED' }))
+    for (const c of read().checkouts) await notify(s, c)
+
+    const mine = (await s.call('/api/portal/report', undefined, ana.token)).body
+    assert.equal(mine.lines.length, 2)
+    assert.deepEqual(mine.lines.map((l) => l.rate), [6, 6]) // 3 + 3 noches
+    assert.equal(mine.lines[0].baseCents, 600000) // 3 x 100 USD x 20, sin limpieza ni IVA
+    assert.equal(mine.lines[0].brokerCents, 36000)
+    assert.doesNotMatch(JSON.stringify(mine), /huesped@|520000000000|managerCents|Beto/)
+    const all = (await s.call('/api/portal/report', undefined, laura.token)).body
+    assert.equal(all.lines.length, 4)
+    // Ana 2x(4%) + Beto 2 noches (5%) + directa 10%
+    assert.equal(all.totals.find((t) => t.name === 'Laura').generatedCents, 24000 * 2 + 20000 + 40000)
+
+    const ref = mine.lines[0].ref
+    const status = (body) => s.call(`/api/admin/program/bookings/${ref}/status`, body, admin)
+    assert.equal((await status({ status: 'pagada', reason: 'x' })).status, 423)
+    assert.equal((await status({ status: 'elegible' })).status, 409) // mes sin cerrar
+    assert.equal((await status({ status: 'retenida' })).status, 422)
+    assert.equal((await status({ status: 'retenida', reason: 'revisar' })).status, 200)
+
+    const dates = { arrivalDate: '2027-03-24', departureDate: '2027-03-27' }
+    const check = (await s.call(`/api/admin/program/bookings/${ref}/date-check`, dates, admin)).body
+    assert.equal(check.ok, true, check.reason)
+    assert.equal(check.differenceMxn, 0)
+    assert.equal((await s.call(`/api/admin/program/bookings/${ref}/date-check`, { arrivalDate: '2027-03-24', departureDate: '2027-03-29' }, admin)).body.ok, false)
+    assert.equal((await s.call(`/api/admin/program/bookings/${ref}/date-change`, dates, admin)).status, 200)
+    assert.equal((await s.call(`/api/admin/program/bookings/${ref}/date-check`, dates, admin)).body.ok, false)
+
+    // desactivar corta la sesión y la atribución
+    await s.call(`/api/admin/program/brokers/${beto.id}/active`, { active: false }, admin)
+    assert.equal((await s.call('/api/portal/me', undefined, beto.token)).status, 401)
+    assert.equal((await s.call(`/api/brokers/${beto.code}`)).body.valid, false)
+  } finally { await s.stop() }
+
+  // tras reiniciar se conserva todo; con el mes cerrado ya se puede marcar elegible
+  const saved = JSON.parse(readFileSync(dataFile, 'utf8'))
+  for (const v of Object.values(saved)) if (v.paidAt) v.paidAt = '2026-01-15T12:00:00Z'
+  writeFileSync(dataFile, JSON.stringify(saved))
+  s = await start()
+  try {
+    const r = (await s.call('/api/admin/program/report?month=2026-01', undefined, admin)).body
+    assert.equal(r.closed, true)
+    assert.equal(r.lines.length, 4)
+    const ref = r.lines.find((l) => l.status === 'retenida').ref
+    assert.equal((await s.call(`/api/admin/program/bookings/${ref}/status`, { status: 'elegible' }, admin)).status, 200)
+    assert.equal((await s.call('/api/portal/login', { code: ana.code, key: ana.key })).status, 200)
+  } finally { await s.stop() }
+
+  // archivo de brokers dañado: programa apagado, cobro en pie, archivo intacto
+  writeFileSync(portalFile(), '{roto')
+  s = await start()
+  try {
+    assert.equal((await s.call('/api/health')).body.brokerPortal, 'off')
+    assert.equal((await s.call('/api/bookings/checkout', { ...STAY, arrivalDate: '2027-03-28', departureDate: '2027-03-30' })).status, 200)
+    assert.equal(readFileSync(portalFile(), 'utf8'), '{roto')
+  } finally { await s.stop(); delete env.BROKER_PORTAL }
 })

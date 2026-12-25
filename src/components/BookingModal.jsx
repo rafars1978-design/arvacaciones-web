@@ -76,6 +76,8 @@ function BookingModal({ property, availability, onClose }) {
   const canPay = !property.smoobuApartmentId || (hasQuote && !quoting)
   const fmt = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 })
 
+  const [acceptNonRefundable, setAcceptNonRefundable] = useState(false)
+
   const handleChange = (e) => {
     const { name, value } = e.target
     setForm((prev) => {
@@ -105,6 +107,7 @@ function BookingModal({ property, availability, onClose }) {
         smoobuApartmentId: property.smoobuApartmentId || availabilityMatch?.smoobuApartmentId || '',
         propertyName: property.name,
         brokerCode: getBroker()?.code || '',
+        acceptNonRefundable,
         arrivalDate: form.arrivalDate,
         departureDate: form.departureDate,
         guests: Number(form.guests),
@@ -335,9 +338,14 @@ function BookingModal({ property, availability, onClose }) {
                 </div>
               )}
 
+              <label className="flex gap-2 items-start text-xs text-foreground">
+                <input type="checkbox" required checked={acceptNonRefundable} onChange={(e) => setAcceptNonRefundable(e.target.checked)} className="mt-0.5" />
+                <span>{t('Entiendo que la tarifa no es reembolsable y que puedo cambiar fechas con al menos 72 horas de anticipación, según disponibilidad y pagando la diferencia.')}</span>
+              </label>
+
               <button
                 type="submit"
-                disabled={loading || !canPay}
+                disabled={loading || !canPay || !acceptNonRefundable}
                 className="w-full bg-primary hover:bg-primary-hover disabled:opacity-50 text-white font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all"
               >
                 {loading ? (

@@ -24,6 +24,8 @@ export const createClipConfirm = ({ getStatus, getPending, save, findReservation
     if (!check.ok) return review(pending, id, `no coincide: ${check.problems.join(', ')}`)
     if (pending.paid) return 200
     pending.receipt = String(status.receipt_no || '')
+    // Fecha del cobro íntegro: fija el mes de comisión aunque la reserva se cree después
+    pending.paidAt ||= new Date().toISOString()
     // Si ya existe en Smoobu (respuesta perdida o reintento) no se crea otra
     const existing = await findReservation(pending)
     if (existing) {

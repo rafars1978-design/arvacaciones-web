@@ -51,7 +51,7 @@ export const LEGAL_I18N = {
             'All bookings made on this site are at a non-refundable rate. Once payment is confirmed, no refunds are given for cancellation, early departure or no-show.',
             'Before paying, please check the dates, the property and the number of guests carefully.'
           ]],
-          ['Date changes', [`If you need to change your booking, message us on WhatsApp at ${P} with your name and your booking reference (it starts with ARV-). Any change is subject to availability and our approval.`]],
+          ['Date changes', [`You can change your dates if you ask at least 72 hours before arrival (3:00 pm, Playa del Carmen time), subject to availability. The number of nights stays the same; if the new dates cost more you pay the difference, and if they cost less there is no refund. Message us on WhatsApp at ${P} with your name and booking reference (it starts with ARV-). Nothing in this policy limits your legal rights.`]],
           ['Special cases', ['If for reasons on our side we cannot provide the accommodation you booked, we will offer you an equivalent alternative or a refund of what you paid.']]
         ]
       },
@@ -116,7 +116,7 @@ export const LEGAL_I18N = {
             "Toutes les réservations effectuées sur ce site sont au tarif non remboursable. Une fois le paiement confirmé, aucun remboursement n'est accordé en cas d'annulation, de départ anticipé ou de non-présentation.",
             "Avant de payer, vérifiez attentivement les dates, le logement et le nombre de voyageurs."
           ]],
-          ['Modification des dates', [`Si vous devez modifier votre réservation, écrivez-nous sur WhatsApp au ${P} avec votre nom et la référence de votre réservation (elle commence par ARV-). Toute modification est soumise à disponibilité et à notre accord.`]],
+          ['Modification des dates', [`Vous pouvez changer les dates si vous le demandez au moins 72 heures avant l’arrivée (15 h, heure de Playa del Carmen), selon les disponibilités. Le nombre de nuits reste le même ; si les nouvelles dates coûtent plus cher, vous payez la différence, et si elles coûtent moins, il n’y a pas de remboursement. Écrivez-nous sur WhatsApp au ${P} avec votre nom et la référence (elle commence par ARV-). Rien dans cette politique ne limite vos droits légaux.`]],
           ['Cas particuliers', ["Si, de notre fait, nous ne pouvons pas vous fournir le logement réservé, nous vous proposerons une alternative équivalente ou le remboursement des sommes versées."]]
         ]
       },
@@ -181,7 +181,7 @@ export const LEGAL_I18N = {
             'Alle auf dieser Website vorgenommenen Buchungen erfolgen zu einem nicht erstattungsfähigen Tarif. Nach bestätigter Zahlung erfolgt keine Erstattung bei Stornierung, vorzeitiger Abreise oder Nichterscheinen.',
             'Prüfen Sie vor der Zahlung bitte sorgfältig Daten, Unterkunft und Gästezahl.'
           ]],
-          ['Terminänderungen', [`Wenn Sie Ihre Buchung ändern müssen, schreiben Sie uns per WhatsApp an ${P} mit Ihrem Namen und Ihrer Buchungsreferenz (beginnt mit ARV-). Jede Änderung unterliegt der Verfügbarkeit und unserer Zustimmung.`]],
+          ['Terminänderungen', [`Sie können die Daten ändern, wenn Sie dies mindestens 72 Stunden vor der Anreise (15:00 Uhr, Ortszeit Playa del Carmen) anfragen, je nach Verfügbarkeit. Die Anzahl der Nächte bleibt gleich; kosten die neuen Daten mehr, zahlen Sie die Differenz, kosten sie weniger, gibt es keine Erstattung. Schreiben Sie uns per WhatsApp an ${P} mit Ihrem Namen und der Referenz (beginnt mit ARV-). Diese Regelung schränkt Ihre gesetzlichen Rechte nicht ein.`]],
           ['Sonderfälle', ['Wenn wir aus Gründen auf unserer Seite die gebuchte Unterkunft nicht bereitstellen können, bieten wir Ihnen eine gleichwertige Alternative oder die Rückerstattung des gezahlten Betrags an.']]
         ]
       },
@@ -201,55 +201,58 @@ export const LEGAL_I18N = {
 export const BROKERS_I18N = {
   en: {
     badge: 'Broker program',
-    title: ['Book for your clients.', 'Earn 10%.'],
+    title: ["Book for your clients.", "Earn up to 8%."],
     intro: 'No quotes or commission haggling: you share your link, your client books at the lowest guaranteed price and you receive your commission.',
     steps: [
       ['You get your link', 'We give you a personal link to our site. It is yours and does not change.'],
       ['Share it or book yourself', 'Send it to your clients, or enter with your link and book for them. Prices and availability are the site\'s, in real time.'],
-      ['You collect your commission', 'Every booking made from your link is registered under your name. We pay you the 10% commission after the guest\'s check-out.']
+      ['You collect your commission', "Every booking made from your link is registered under your name. Your percentage grows with the nights collected in the month."]
     ],
     termsTitle: 'Conditions',
     terms: [
-      'The commission is 10% of the lodging rate of the booking, after discounts and excluding cleaning and VAT.',
-      'It is paid once the guest has completed the stay. Cancelled bookings do not earn commission.',
-      'It applies to bookings paid online from your personal link.'
+      "1 to 5 nights in the month: 5%. 6 to 15: 6%. 16 to 30: 7%. 31 or more: 8%. The month’s percentage applies to all that month’s bookings.",
+      "Calculated on lodging, after discounts and excluding cleaning and VAT, in the month the booking is paid in full.",
+      "Every commission is reviewed; cancellations, refunds, chargebacks or signs of fraud may hold or void it. Commission payments start once the anti-fraud review is approved."
     ],
+    login: "Broker portal",
     cta: 'Request my link on WhatsApp',
     wa: 'Hi, I want to become a broker with AR Vacaciones and receive my link'
   },
   fr: {
     badge: 'Programme courtiers',
-    title: ['Réservez pour vos clients.', 'Gagnez 10 %.'],
+    title: ["Réservez pour vos clients.", "Gagnez jusqu’à 8 %."],
     intro: "Pas de devis ni de négociation de commission : vous partagez votre lien, votre client réserve au meilleur prix garanti et vous recevez votre commission.",
     steps: [
       ['Vous recevez votre lien', 'Nous vous donnons un lien personnel vers notre site. Il est à vous et ne change pas.'],
       ['Partagez-le ou réservez vous-même', "Envoyez-le à vos clients, ou entrez avec votre lien et réservez pour eux. Les prix et la disponibilité sont ceux du site, en temps réel."],
-      ['Vous touchez votre commission', "Chaque réservation faite depuis votre lien est enregistrée à votre nom. Nous vous versons 10 % de commission après le départ du voyageur."]
+      ['Vous touchez votre commission', "Chaque réservation faite depuis votre lien est enregistrée à votre nom. Votre pourcentage augmente avec les nuits encaissées dans le mois."]
     ],
     termsTitle: 'Conditions',
     terms: [
-      "La commission est de 10 % du tarif d'hébergement de la réservation, après réductions et hors ménage et TVA.",
-      "Elle est versée une fois le séjour terminé. Les réservations annulées ne donnent pas droit à commission.",
-      "Elle s'applique aux réservations payées en ligne depuis votre lien personnel."
+      "1 à 5 nuits dans le mois : 5 %. 6 à 15 : 6 %. 16 à 30 : 7 %. 31 ou plus : 8 %. Le pourcentage du mois s’applique à toutes les réservations de ce mois.",
+      "Calculée sur l’hébergement, après réductions et hors ménage et TVA, le mois où la réservation est intégralement payée.",
+      "Chaque commission est vérifiée ; annulations, remboursements, rétrofacturations ou indices de fraude peuvent la suspendre ou l’annuler. Les paiements de commissions commenceront après l’approbation du contrôle antifraude."
     ],
+    login: "Portail courtiers",
     cta: 'Demander mon lien sur WhatsApp',
     wa: 'Bonjour, je souhaite devenir courtier AR Vacaciones et recevoir mon lien'
   },
   de: {
     badge: 'Maklerprogramm',
-    title: ['Buchen Sie für Ihre Kunden.', 'Verdienen Sie 10%.'],
+    title: ["Buchen Sie für Ihre Kunden.", "Verdienen Sie bis zu 8 %."],
     intro: 'Keine Angebote und kein Feilschen um Provisionen: Sie teilen Ihren Link, Ihr Kunde bucht zum garantiert niedrigsten Preis und Sie erhalten Ihre Provision.',
     steps: [
       ['Sie erhalten Ihren Link', 'Wir geben Ihnen einen persönlichen Link zu unserer Website. Er gehört Ihnen und ändert sich nicht.'],
       ['Teilen oder selbst buchen', 'Senden Sie ihn Ihren Kunden oder rufen Sie die Seite mit Ihrem Link auf und buchen Sie für sie. Preise und Verfügbarkeit sind die der Website, in Echtzeit.'],
-      ['Sie erhalten Ihre Provision', 'Jede Buchung über Ihren Link wird auf Ihren Namen registriert. Wir zahlen Ihnen die 10% Provision nach der Abreise des Gastes.']
+      ['Sie erhalten Ihre Provision', "Jede Buchung über Ihren Link wird auf Ihren Namen registriert. Ihr Prozentsatz steigt mit den im Monat bezahlten Nächten."]
     ],
     termsTitle: 'Bedingungen',
     terms: [
-      'Die Provision beträgt 10% des Unterkunftspreises der Buchung, nach Rabatten und ohne Reinigung und MwSt.',
-      'Sie wird ausgezahlt, sobald der Gast den Aufenthalt abgeschlossen hat. Stornierte Buchungen begründen keine Provision.',
-      'Sie gilt für online bezahlte Buchungen über Ihren persönlichen Link.'
+      "1 bis 5 Nächte im Monat: 5 %. 6 bis 15: 6 %. 16 bis 30: 7 %. 31 oder mehr: 8 %. Der Monatssatz gilt für alle Buchungen dieses Monats.",
+      "Berechnet auf die Unterkunft, nach Rabatten und ohne Reinigung und MwSt., im Monat der vollständigen Zahlung.",
+      "Jede Provision wird geprüft; Stornierungen, Erstattungen, Rückbuchungen oder Betrugsverdacht können sie zurückhalten oder aufheben. Provisionszahlungen beginnen nach Freigabe der Betrugsprüfung."
     ],
+    login: "Maklerportal",
     cta: 'Meinen Link per WhatsApp anfordern',
     wa: 'Hallo, ich möchte Makler bei AR Vacaciones werden und meinen Link erhalten'
   }
