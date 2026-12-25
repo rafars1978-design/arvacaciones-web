@@ -248,6 +248,7 @@ test('alta, acceso, atribución, comisión, revisión y cambio de fechas', async
     set((w) => w.checkouts.slice(0, 4).forEach((c) => { c.status = 'CHECKOUT_COMPLETED' }))
     for (const c of read().checkouts) await notify(s, c)
 
+    assert.equal((await s.call('/api/admin/pagos', undefined, admin)).body.rows.filter((r) => r.broker === beto.code).length, 2)
     const mine = (await s.call('/api/portal/report', undefined, ana.token)).body
     assert.equal(mine.lines.length, 2)
     assert.deepEqual(mine.lines.map((l) => l.rate), [6, 6]) // 3 + 3 noches

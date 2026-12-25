@@ -1296,7 +1296,7 @@ app.get('/api/admin/pagos', requireAuth, (_, res) => {
     .filter(([key, v]) => key === String(v.paymentRequestId))
     .map(([, v]) => ({
       id: v.paymentRequestId, ref: v.bookingRef, property: v.propertyName, arrival: v.arrivalDate, departure: v.departureDate,
-      guest: `${v.firstName || ''} ${v.lastName || ''}`.trim(), amountMxn: v.amountMxn, createdAt: v.createdAt, receipt: v.receipt || '',
+      guest: `${v.firstName || ''} ${v.lastName || ''}`.trim(), amountMxn: v.amountMxn, createdAt: v.createdAt, receipt: v.receipt || '', broker: v.brokerCode || '',
       state: v.paid ? 'reservada' : v.review ? 'revisar' : 'sin_pago', reason: v.review || ''
     }))
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))

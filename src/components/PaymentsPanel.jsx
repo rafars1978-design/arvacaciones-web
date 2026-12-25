@@ -57,7 +57,7 @@ function PaymentsPanel({ token }) {
               {data.rows.map((r) => (
                 <tr key={r.id} className="border-b border-border/60 align-top">
                   <td className="py-2 pr-3 font-mono text-xs">{r.ref}{r.receipt ? <div>Recibo {r.receipt}</div> : null}</td>
-                  <td className="py-2 pr-3">{r.guest}<div className="text-muted">{r.property}</div></td>
+                  <td className="py-2 pr-3">{r.guest}<div className="text-muted">{r.property}</div>{r.broker && <div className="text-xs text-primary">Broker {r.broker}</div>}</td>
                   <td className="py-2 pr-3 whitespace-nowrap">{r.arrival} → {r.departure}</td>
                   <td className="py-2 pr-3 text-right">{Number(r.amountMxn).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                   <td className="py-2">
