@@ -35,7 +35,7 @@ function BookingSuccessPage() {
         </motion.div>
 
         <h1 className="font-display text-3xl font-bold text-foreground mb-3">
-          {t('¡Reserva Confirmada!')}
+          {t('¡Pago recibido! Estamos confirmando tu reserva.')}
         </h1>
 
         {isMock ? (

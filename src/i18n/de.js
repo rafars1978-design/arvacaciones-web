@@ -221,5 +221,6 @@ export default {
   "Enlace copiado": "Link kopiert",
   "Copia este enlace": "Kopieren Sie diesen Link",
   "Mira {name} del {from} al {to}": "Schau dir {name} vom {from} bis {to} an",
-  "Mira {name}": "Schau dir {name} an"
+  "Mira {name}": "Schau dir {name} an",
+  "¡Pago recibido! Estamos confirmando tu reserva.": "Zahlung erhalten! Wir bestätigen Ihre Buchung."
 }

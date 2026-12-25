@@ -9,13 +9,15 @@ import { fileURLToPath } from 'url'
 import Stripe from 'stripe'
 import { loadOverrides, saveOverrides, uploadImage, storeEnabled } from './store.js'
 import { signSmoobuRequest } from './smoobuAuth.js'
+import { createClipConfirm } from './clipConfirm.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const dataPath = path.join(__dirname, 'data', 'properties.json')
 const photosPath = path.join(__dirname, 'data', 'photos.json')
 const feesPath = path.join(__dirname, 'data', 'fees.json')
-const pendingPath = path.join(__dirname, 'data', 'pending-bookings.json')
+// En producción debe apuntar a un disco persistente; si no, se borra al reiniciar
+const pendingPath = process.env.PENDING_PATH || path.join(__dirname, 'data', 'pending-bookings.json')
 const brokersPath = path.join(__dirname, 'data', 'brokers.json')
 const brokerRegistryPath = path.join(__dirname, 'data', 'brokers-registry.json')
 
@@ -501,15 +503,36 @@ const toMxn = async (amount, currency) => {
 // Pending bookings wait here until Clip confirms the payment (also mirrored to disk, best effort)
 const pendingBookings = new Map()
 const loadPending = async () => {
+  let text
   try {
-    const raw = JSON.parse(await fs.readFile(pendingPath, 'utf-8'))
-    Object.entries(raw).forEach(([k, v]) => pendingBookings.set(k, v))
-  } catch { /* first run */ }
+    text = await fs.readFile(pendingPath, 'utf-8')
+  } catch (err) {
+    if (err.code === 'ENOENT') return // primer arranque
+    throw err
+  }
+  // Si el archivo está dañado no se arranca: seguir lo sobrescribiría
+  Object.entries(JSON.parse(text)).forEach(([k, v]) => pendingBookings.set(k, v))
+  // La referencia y el ID de Clip deben apuntar al mismo registro
+  for (const v of [...pendingBookings.values()]) {
+    const main = pendingBookings.get(String(v.paymentRequestId))
+    if (main) pendingBookings.set(v.bookingRef, main)
+  }
 }
-const savePending = async () => {
-  try { await fs.writeFile(pendingPath, JSON.stringify(Object.fromEntries(pendingBookings)), 'utf-8') } catch { /* ephemeral disk */ }
+let saving = Promise.resolve(true)
+const savePending = () => {
+  saving = saving.then(async () => {
+    try {
+      await fs.writeFile(`${pendingPath}.tmp`, JSON.stringify(Object.fromEntries(pendingBookings)), { encoding: 'utf-8', mode: 0o600 })
+      await fs.rename(`${pendingPath}.tmp`, pendingPath)
+      return true
+    } catch (err) {
+      console.error('[Clip] No se pudo guardar la solicitud:', err.message)
+      return false
+    }
+  })
+  return saving
 }
-loadPending()
+await loadPending()
 
 // ─── BROKERS ───────────────────────────────────────────────────────────────────
 // Brokers live in data/brokers.json: [{ "code": "MARIA", "name": "Maria Lopez", "rate": 0.10, "active": true }]
@@ -625,6 +648,7 @@ app.get('/api/health', (_, res) => {
     service: 'AR Vacaciones API',
     smoobu: useMock ? 'mock' : 'live',
     clip: clipEnabled ? 'configured' : 'not configured',
+    pendingStorage: process.env.PENDING_PATH ? 'persistent' : 'temporary',
     stripe: stripe ? 'configured' : 'not configured'
   })
 })
@@ -1090,7 +1114,7 @@ app.post('/api/bookings/checkout', async (req, res) => {
 
     // Clip: redirected checkout in MXN, booking is confirmed by the webhook
     if (clipEnabled) {
-      const bookingRef = `ARV-${Date.now().toString(36).toUpperCase()}`
+      const bookingRef = `ARV-${crypto.randomBytes(8).toString('hex').toUpperCase()}` // corta y sin datos
       const currencyCode = (known?.ok ? (await buildLiveProperties()).find((p) => p.smoobuApartmentId === String(smoobuApartmentId))?.currency : null) || currency || 'USD'
       const { amountMxn, rate } = await toMxn(chargeTotal, currencyCode)
       const successParams = new URLSearchParams({ ref: bookingRef, property: propertyName || '', arrival: arrivalDate, departure: departureDate })
@@ -1108,7 +1132,7 @@ app.post('/api/bookings/checkout', async (req, res) => {
             default: `${SITE_URL}/#/`
           },
           webhook_url: `${API_PUBLIC_URL}/api/clip/webhook`,
-          metadata: { me_reference_id: bookingRef }
+          metadata: { me_reference_id: bookingRef, external_reference: bookingRef }
         })
       })
       const clipData = await clipResp.json().catch(() => ({}))
@@ -1138,7 +1162,8 @@ app.post('/api/bookings/checkout', async (req, res) => {
       }
       pendingBookings.set(bookingRef, pending)
       if (clipData.payment_request_id) pendingBookings.set(String(clipData.payment_request_id), pending)
-      await savePending()
+      // Sin solicitud guardada no se envía al huésped a pagar
+      if (!(await savePending())) return res.status(502).json({ message: tr(req, 'No pudimos iniciar el pago con Clip. Intenta de nuevo.') })
       console.log(`[Clip] Pago creado ${bookingRef} — ${propertyName} ${arrivalDate}→${departureDate} $${amountMxn} MXN`)
       return res.json({ url: clipData.payment_request_url, bookingRef, mode: 'clip' })
     }
@@ -1195,55 +1220,75 @@ app.post('/api/bookings/checkout', async (req, res) => {
 })
 
 // ── Clip: webhook (payment confirmed → create Smoobu reservation) ─────────────
-app.post('/api/clip/webhook', async (req, res) => {
-  // Always answer fast; Clip retries on non-2xx
-  res.json({ received: true })
-  try {
-    if (!clipEnabled) return
-    const body = req.body || {}
-    const paymentRequestId = body.payment_request_id || body.resource_id || body.id
-    if (!paymentRequestId) return
-
-    // Never trust the body: ask Clip for the real status of this payment request
-    const statusResp = await fetch(`https://api.payclip.com/v2/checkout/${paymentRequestId}`, { headers: clipHeaders() })
-    const status = await statusResp.json().catch(() => ({}))
-    const state = String(status.resource_status || status.status || status.payment_request_status || '').toUpperCase()
-    console.log(`[Clip] webhook ${paymentRequestId} -> ${state}`)
-    if (!['COMPLETED', 'PAID', 'APPROVED'].includes(state)) return
-
-    const ref = status?.metadata?.me_reference_id || body.me_reference_id
-    const pending = pendingBookings.get(String(paymentRequestId)) || (ref ? pendingBookings.get(ref) : null)
-    if (!pending) {
-      console.error(`[Clip] Pago confirmado sin reserva pendiente: ${paymentRequestId} (${ref || 'sin ref'}). Revisar en Clip y crear manualmente.`)
-      return
+const clipConfirm = createClipConfirm({
+  getStatus: async (id) => {
+    const res = await fetch(`https://api.payclip.com/v2/checkout/${id}`, { headers: clipHeaders() })
+    if (!res.ok) throw new Error(`Clip status ${res.status}`)
+    return res.json()
+  },
+  getPending: (id, ref) => pendingBookings.get(id) || (ref ? pendingBookings.get(ref) : null),
+  save: savePending,
+  findReservation: async (pending) => {
+    if (useMock) return null
+    for (let page = 1; page <= 20; page++) {
+      const qs = new URLSearchParams({ apartmentId: pending.smoobuApartmentId, from: pending.arrivalDate, to: pending.departureDate, showCancellation: 'true', pageSize: '100', page: String(page) })
+      const res = await smoobuFetch(`https://login.smoobu.com/api/reservations?${qs}`, { headers: smoobuHeaders() })
+      if (!res.ok) throw new Error(`Smoobu reservations error: ${res.status}`)
+      const data = await res.json()
+      const found = (data.bookings || []).find((r) => String(r.notice || '').includes(pending.bookingRef))
+      if (found) return found
+      if (page >= (Number(data.page_count) || 1)) break
     }
-    if (pending.paid) return
-    pending.paid = true
-    await savePending()
-
-    if (!useMock && pending.smoobuApartmentId) {
-      try {
-        const reservation = await createSmoobuReservation({
-          apartmentId: pending.smoobuApartmentId,
-          arrivalDate: pending.arrivalDate,
-          departureDate: pending.departureDate,
-          firstName: pending.firstName || 'Guest',
-          lastName: pending.lastName || '',
-          email: pending.email,
-          phone: pending.phone,
-          adults: pending.guests,
-          price: pending.totalUsd,
-          currency: pending.currency,
-          note: `Reserva web arvacaciones.site · Pago Clip ${pending.bookingRef} · $${pending.amountMxn} MXN (TC ${pending.fxRate})`
-        })
-        console.log(`[Clip] Smoobu reservation created: ${reservation.id} (${pending.bookingRef})`)
-      } catch (err) {
-        console.error(`[Clip] PAGADO pero falló la reserva en Smoobu (${pending.bookingRef}):`, err.message)
-      }
-    }
-  } catch (err) {
-    console.error('[Clip] webhook error:', err.message)
+    return null
+  },
+  isAvailable: async (pending) => {
+    if (useMock) return true
+    if (!pending.smoobuApartmentId) return false
+    const busy = await fetchSmoobuBookings({ from: pending.arrivalDate, to: pending.departureDate, apartmentId: pending.smoobuApartmentId })
+    return !busy.some((b) => overlapsStay(b, pending.arrivalDate, pending.departureDate))
+  },
+  createReservation: async (pending) => {
+    if (useMock) return { id: 'demo' }
+    return createSmoobuReservation({
+      apartmentId: pending.smoobuApartmentId,
+      arrivalDate: pending.arrivalDate,
+      departureDate: pending.departureDate,
+      firstName: pending.firstName || 'Guest',
+      lastName: pending.lastName || '',
+      email: pending.email,
+      phone: pending.phone,
+      adults: pending.guests,
+      price: pending.totalUsd,
+      currency: pending.currency,
+      note: `Reserva web arvacaciones.site · Pago Clip ${pending.bookingRef} · $${pending.amountMxn} MXN (TC ${pending.fxRate})${pending.receipt ? ` · Recibo ${pending.receipt}` : ''}`
+    })
   }
+})
+
+// Conciliación: cobros web y su estado (sin datos de contacto en la lista salvo el nombre)
+app.get('/api/admin/pagos', requireAuth, (_, res) => {
+  const rows = [...pendingBookings.entries()]
+    .filter(([key, v]) => key === String(v.paymentRequestId))
+    .map(([, v]) => ({
+      id: v.paymentRequestId, ref: v.bookingRef, property: v.propertyName, arrival: v.arrivalDate, departure: v.departureDate,
+      guest: `${v.firstName || ''} ${v.lastName || ''}`.trim(), amountMxn: v.amountMxn, createdAt: v.createdAt, receipt: v.receipt || '',
+      state: v.paid ? 'reservada' : v.review ? 'revisar' : 'sin_pago', reason: v.review || ''
+    }))
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+  res.json({ storage: process.env.PENDING_PATH ? 'persistent' : 'temporary', rows })
+})
+
+// Vuelve a preguntar a Clip por un cobro (por si el aviso no llegó)
+app.post('/api/admin/pagos/:id/revisar', requireAuth, async (req, res) => {
+  if (!clipEnabled) return res.status(409).json({ message: 'Clip no está configurado.' })
+  const code = await clipConfirm({ id: req.params.id })
+  return res.status(code === 200 ? 200 : 502).json({ ok: code === 200 })
+})
+
+app.post('/api/clip/webhook', async (req, res) => {
+  if (!clipEnabled) return res.json({ received: true })
+  const code = await clipConfirm(req.body)
+  return res.status(code).json({ received: code === 200 })
 })
 
 // ── Stripe: webhook (payment confirmed → create Smoobu reservation) ────────────
