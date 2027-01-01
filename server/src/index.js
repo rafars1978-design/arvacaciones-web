@@ -13,6 +13,7 @@ import { signSmoobuRequest } from './smoobuAuth.js'
 import { createClipConfirm } from './clipConfirm.js'
 import { checkPayment } from './clipPayment.js'
 import { createBrokerPortal } from './brokers/portal.js'
+import { openPersistence } from './persist.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -28,8 +29,8 @@ const app = express()
 const PORT = process.env.PORT || 4000
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173'
 const JWT_SECRET = process.env.JWT_SECRET || 'change_this_secret'
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@arvacaciones.com'
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin123!'
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || ''
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || ''
 const SMOOBU_API_KEY = process.env.SMOOBU_API_KEY || ''
 const SMOOBU_CUSTOMER_ID = process.env.SMOOBU_CUSTOMER_ID || ''
 const SMOOBU_API_SECRET = process.env.SMOOBU_API_SECRET || ''
@@ -505,16 +506,18 @@ const toMxn = async (amount, currency) => {
 
 // Pending bookings wait here until Clip confirms the payment (also mirrored to disk, best effort)
 const pendingBookings = new Map()
-const loadPending = async () => {
-  let text
-  try {
-    text = await fs.readFile(pendingPath, 'utf-8')
-  } catch (err) {
-    if (err.code === 'ENOENT') return // primer arranque
-    throw err
+const store = await openPersistence({
+  databaseUrl: process.env.DATABASE_URL || '',
+  files: {
+    'pending-bookings': pendingPath,
+    'brokers-v2': path.join(path.dirname(pendingPath), 'brokers-v2.json'),
+    social: path.join(path.dirname(pendingPath), 'social.json')
   }
-  // Si el archivo está dañado no se arranca: seguir lo sobrescribiría
-  Object.entries(JSON.parse(text)).forEach(([k, v]) => pendingBookings.set(k, v))
+})
+const loadPending = async () => {
+  // Si el archivo o el documento está dañado no se arranca: seguir lo sobrescribiría
+  const saved = await store.get('pending-bookings')
+  Object.entries(saved || {}).forEach(([k, v]) => pendingBookings.set(k, v))
   // La referencia y el ID de Clip deben apuntar al mismo registro
   for (const v of [...pendingBookings.values()]) {
     const main = pendingBookings.get(String(v.paymentRequestId))
@@ -525,8 +528,7 @@ let saving = Promise.resolve(true)
 const savePending = () => {
   saving = saving.then(async () => {
     try {
-      await fs.writeFile(`${pendingPath}.tmp`, JSON.stringify(Object.fromEntries(pendingBookings)), { encoding: 'utf-8', mode: 0o600 })
-      await fs.rename(`${pendingPath}.tmp`, pendingPath)
+      await store.set('pending-bookings', Object.fromEntries(pendingBookings))
       return true
     } catch (err) {
       console.error('[Clip] No se pudo guardar la solicitud:', err.message)
@@ -536,7 +538,7 @@ const savePending = () => {
   return saving
 }
 await loadPending()
-const social = await createSocial({ pendingPath })
+const social = await createSocial({ pendingPath, store })
 
 // ─── BROKERS ───────────────────────────────────────────────────────────────────
 // Brokers live in data/brokers.json: [{ "code": "MARIA", "name": "Maria Lopez", "rate": 0.10, "active": true }]
@@ -654,7 +656,7 @@ app.get('/api/health', (_, res) => {
     service: 'AR Vacaciones API',
     smoobu: useMock ? 'mock' : 'live',
     clip: clipEnabled ? 'configured' : 'not configured',
-    pendingStorage: process.env.PENDING_PATH ? 'persistent' : 'temporary',
+    pendingStorage: store.kind === 'postgres' ? 'postgres' : (process.env.PENDING_PATH ? 'persistent' : 'temporary'),
     brokerPortal: brokerPortal.enabled() ? 'on' : 'off',
     stripe: stripe ? 'configured' : 'not configured'
   })
@@ -663,7 +665,7 @@ app.get('/api/health', (_, res) => {
 // Auth
 app.post('/api/auth/login', (req, res) => {
   const { email, password } = req.body || {}
-  if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
+  if (!ADMIN_EMAIL || !ADMIN_PASSWORD || email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
     return res.status(401).json({ message: 'Credenciales inválidas.' })
   }
   const token = jwt.sign({ email, role: 'admin' }, JWT_SECRET, { expiresIn: '12h' })
@@ -773,15 +775,17 @@ app.get('/api/smoobu/apartments', requireAuth, async (_, res) => {
 })
 
 // Programa de brokers nuevo: apagado salvo BROKER_PORTAL=on
-const brokerPortal = createBrokerPortal({
+const brokerPortal = await createBrokerPortal({
   enabled: process.env.BROKER_PORTAL === 'on',
-  file: path.join(path.dirname(pendingPath), 'brokers-v2.json'),
+  load: () => store.get('brokers-v2'),
+  save: (value) => store.set('brokers-v2', value),
   jwtSecret: JWT_SECRET,
   requireAdmin: requireAuth,
   getBookings: () => [...pendingBookings.entries()].filter(([key, v]) => key === String(v.paymentRequestId)).map(([, v]) => v),
   quote: (args) => computeQuote(args),
   toMxn: (amount, currency) => toMxn(amount, currency),
-  siteUrl: SITE_URL
+  siteUrl: SITE_URL,
+  mail: { apiKey: process.env.RESEND_API_KEY || '', from: process.env.MAIL_FROM || '' }
 })
 app.use('/api', brokerPortal.router)
 

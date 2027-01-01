@@ -8,7 +8,14 @@ const run = (bookings, notes = {}, month = '2027-01', today = new Date('2027-02-
 const total = (r, id) => r.totals.find((t) => t.id === id)
 
 test('tramos 5/6/7/8 en sus límites', () => {
-  assert.deepEqual([1, 5, 6, 15, 16, 30, 31, 90].map(rateFor), [5, 5, 6, 6, 7, 7, 8, 8])
+  assert.deepEqual([3, 5, 6, 11, 12, 20, 21, 30].map(rateFor), [5, 5, 6, 6, 7, 7, 8, 8])
+})
+
+test('ejemplos del dueño: 3 noches 5% y Laura 5%; 30 noches 8% y Laura 2%', () => {
+  const three = run([stay('1', 'a', 3)])
+  assert.deepEqual([three.lines[0].rate, three.lines[0].brokerCents, three.lines[0].managerCents], [5, 5000, 5000])
+  const thirty = run([stay('1', 'a', 30)])
+  assert.deepEqual([thirty.lines[0].rate, thirty.lines[0].brokerCents, thirty.lines[0].managerCents], [8, 8000, 2000])
 })
 
 test('retroactiva: las noches del mes fijan el porcentaje de todas; Laura recibe el resto hasta 10%', () => {

@@ -193,10 +193,16 @@ test('archivo de solicitudes dañado: el servidor no arranca ni lo sobrescribe',
 })
 
 const portalFile = () => join(dir, 'brokers-v2.json')
+const inviteToken = (url) => String(url || '').split('/invitar/')[1]
 const newBroker = async (s, body) => {
   const made = (await s.call('/api/admin/program/brokers', body, admin)).body
-  const { token } = (await s.call('/api/portal/login', { code: made.code, key: made.key })).body
-  return { ...made, token }
+  const password = `Clave-${made.code}`
+  const accepted = await s.call(`/api/portal/invite/${inviteToken(made.inviteUrl)}`, { password })
+  assert.equal(accepted.status, 200, JSON.stringify(made))
+  const reused = await s.call(`/api/portal/invite/${inviteToken(made.inviteUrl)}`, { password: 'OtraClave1' })
+  assert.equal(reused.status, 410)
+  const { token } = (await s.call('/api/portal/login', { code: made.code, password })).body
+  return { ...made, password, token }
 }
 const activate = (s, b) => s.call('/api/portal/terms', { accept: true, version: 'BR-2026-12' }, b.token)
 
@@ -227,8 +233,8 @@ test('alta, acceso, atribución, comisión, revisión y cambio de fechas', async
     ana = await newBroker(s, { name: 'Ana', email: 'ana@example.test', phone: '9840000001' })
     beto = await newBroker(s, { name: 'Beto' })
     assert.equal((await s.call('/api/admin/program/brokers', { name: 'Otra', role: 'manager' }, admin)).status, 409)
-    assert.doesNotMatch(readFileSync(portalFile(), 'utf8'), new RegExp(ana.key))
-    assert.equal((await s.call('/api/portal/login', { code: ana.code, key: beto.key })).status, 401)
+    assert.doesNotMatch(readFileSync(portalFile(), 'utf8'), new RegExp(ana.password))
+    assert.equal((await s.call('/api/portal/login', { code: ana.code, password: beto.password })).status, 401)
     // sin aceptar condiciones no hay reporte ni atribución
     assert.equal((await s.call(`/api/brokers/${ana.code}`)).body.valid, false)
     for (const b of [laura, ana, beto]) assert.equal((await activate(s, b)).status, 200)
@@ -292,7 +298,7 @@ test('alta, acceso, atribución, comisión, revisión y cambio de fechas', async
     assert.equal(r.lines.length, 4)
     const ref = r.lines.find((l) => l.status === 'retenida').ref
     assert.equal((await s.call(`/api/admin/program/bookings/${ref}/status`, { status: 'elegible' }, admin)).status, 200)
-    assert.equal((await s.call('/api/portal/login', { code: ana.code, key: ana.key })).status, 200)
+    assert.equal((await s.call('/api/portal/login', { code: ana.code, password: ana.password })).status, 200)
   } finally { await s.stop() }
 
   // archivo de brokers dañado: programa apagado, cobro en pie, archivo intacto

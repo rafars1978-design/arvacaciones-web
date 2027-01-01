@@ -9,7 +9,7 @@ const EVENTS = ['visita', 'whatsapp', 'formulario', 'reserva_iniciada']
 
 export const cleanOrigin = (value) => (ORIGIN.test(String(value || '')) ? String(value) : '')
 
-export async function createSocial({ pendingPath }) {
+export async function createSocial({ pendingPath, store }) {
   const dir = dirname(pendingPath)
   const file = join(dir, 'social.json')
   const read = async (path, empty) => {
@@ -18,12 +18,15 @@ export async function createSocial({ pendingPath }) {
       throw err // archivo dañado: mejor no arrancar que sobrescribirlo
     }
   }
-  const data = await read(file, { counts: {}, leads: [], imported: false })
+  const data = store ? await store.get('social') : await read(file, { counts: {}, leads: [], imported: false })
   let saving = Promise.resolve(true)
-  // Devuelve false si no se pudo escribir en disco
+  // Devuelve false si no se pudo escribir: la web abre WhatsApp
   const save = () => (saving = saving.then(async () => {
-    await writeFile(`${file}.tmp`, JSON.stringify(data), { encoding: 'utf-8', mode: 0o600 })
-    await rename(`${file}.tmp`, file)
+    if (store) await store.set('social', data)
+    else {
+      await writeFile(`${file}.tmp`, JSON.stringify(data), { encoding: 'utf-8', mode: 0o600 })
+      await rename(`${file}.tmp`, file)
+    }
     return true
   }).catch((err) => { console.error('[Social] no se pudo guardar:', err.message); return false }))
 
