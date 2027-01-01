@@ -212,14 +212,38 @@ export const BROKERS_I18N = {
       ['You collect your commission', "Every booking made from your link is registered under your name. Your percentage grows with the nights collected in the month."]
     ],
     termsTitle: 'Conditions',
-    terms: [
-      "1 to 5 nights in the month: 5%. 6 to 15: 6%. 16 to 30: 7%. 31 or more: 8%. The month’s percentage applies to all that month’s bookings.",
-      "Calculated on lodging, after discounts and excluding cleaning and VAT, in the month the booking is paid in full.",
-      "Every commission is reviewed; cancellations, refunds, chargebacks or signs of fraud may hold or void it. Commission payments start once the anti-fraud review is approved."
+    title: ['Recommend', 'stays.', 'Grow with every', 'booking.'],
+    intro: 'Connect your clients with vacation apartments in the Mexican Caribbean. Ask our team to register you and receive your personal link for the direct bookings you generate.',
+    note: 'Laura registers you, you receive an invitation and you create your own password. No account is created automatically.',
+    commissionKicker: '01 / 04',
+    commissionTitle: 'Your commission grows with your results',
+    commissionLead: 'Nights from stays completed and paid during the month',
+    tiers: [['1–5 nights', '5%'], ['6–11 nights', '6%'], ['12–20 nights', '7%'], ['More than 20 nights', '8%']],
+    rateNote: 'The rate you reach applies to all eligible lodging that month, not only the extra nights.',
+    example: 'With 10 nights completed and paid and US$400 of eligible lodging, your commission would be 6%: US$24.',
+    examplePay: 'US$24',
+    howKicker: '02 / 04',
+    howTitle: 'How it works',
+    steps: [
+      ['Request access', 'Write to us. Laura registers you in the network; no account is created automatically.'],
+      ['Receive your link and code', 'You get an invitation to create your password. Then you enter the portal and copy your personal link.'],
+      ['Share and generate bookings', 'Send the link to your clients so they can check availability, price and the direct-booking terms.'],
+      ['Get paid after reconciliation', 'Attributed bookings, completed payments, completed stays and any cancellations or adjustments are reviewed.']
     ],
+    termsKicker: '03 / 04',
+    termsTitle: 'Program terms',
+    terms: [
+      'The commission base is eligible lodging after discounts and refunds. It excludes cleaning, VAT and other taxes.',
+      'Nights count in the month the booking is paid in full, even if arrival is later. That month’s rate applies to all of those bookings.',
+      'Refunds or chargebacks may reduce the commission. The final amount is set at month close and after reconciliation.',
+      'Laura registers you. You receive a single-use link to create your password; the link expires.'
+    ],
+    joinTitle: 'Request information and registration',
+    joinText: 'Laura registers each broker. She sends an invitation so you can create your password; then you enter the portal with your code.',
+    joinCta: 'Ask Laura to register me',
     login: "Broker portal",
-    cta: 'Request my link on WhatsApp',
-    wa: 'Hi, I want to become a broker with AR Vacaciones and receive my link'
+    cta: 'Request registration',
+    wa: 'Hi, I want to become a broker with AR Vacaciones. Please register me and send the invitation so I can create my password.'
   },
   fr: {
     badge: 'Programme courtiers',
@@ -231,14 +255,38 @@ export const BROKERS_I18N = {
       ['Vous touchez votre commission', "Chaque réservation faite depuis votre lien est enregistrée à votre nom. Votre pourcentage augmente avec les nuits encaissées dans le mois."]
     ],
     termsTitle: 'Conditions',
-    terms: [
-      "1 à 5 nuits dans le mois : 5 %. 6 à 15 : 6 %. 16 à 30 : 7 %. 31 ou plus : 8 %. Le pourcentage du mois s’applique à toutes les réservations de ce mois.",
-      "Calculée sur l’hébergement, après réductions et hors ménage et TVA, le mois où la réservation est intégralement payée.",
-      "Chaque commission est vérifiée ; annulations, remboursements, rétrofacturations ou indices de fraude peuvent la suspendre ou l’annuler. Les paiements de commissions commenceront après l’approbation du contrôle antifraude."
+    title: ['Recommandez', 'des séjours.', 'Grandissez à chaque', 'réservation.'],
+    intro: "Mettez vos clients en relation avec des appartements de vacances dans les Caraïbes mexicaines. Demandez votre inscription et recevez votre lien personnel pour les réservations directes que vous générez.",
+    note: "Laura vous inscrit, vous recevez une invitation et vous créez votre mot de passe. Aucun compte n’est créé tout seul.",
+    commissionKicker: '01 / 04',
+    commissionTitle: 'Votre commission grandit avec vos résultats',
+    commissionLead: 'Nuits de séjours réalisés et encaissés dans le mois',
+    tiers: [['1–5 nuits', '5 %'], ['6–11 nuits', '6 %'], ['12–20 nuits', '7 %'], ['Plus de 20 nuits', '8 %']],
+    rateNote: "Le taux atteint s’applique à tout l’hébergement éligible du mois, pas seulement aux nuits supplémentaires.",
+    example: "Avec 10 nuits réalisées et encaissées et 400 US$ d’hébergement éligible, votre commission serait de 6 % : 24 US$.",
+    examplePay: '24 US$',
+    howKicker: '02 / 04',
+    howTitle: 'Comment ça marche',
+    steps: [
+      ['Demandez votre inscription', "Écrivez-nous. Laura vous inscrit dans le réseau ; aucun compte n’est créé automatiquement."],
+      ['Recevez votre lien et votre code', "Vous recevez une invitation pour créer votre mot de passe. Ensuite vous entrez dans le portail et copiez votre lien."],
+      ['Partagez et générez des réservations', "Envoyez le lien à vos clients pour qu’ils consultent disponibilités, prix et conditions de la réservation directe."],
+      ['Encaissez après rapprochement', "Les réservations attribuées, les paiements complets, les séjours réalisés et les annulations ou ajustements sont vérifiés."]
     ],
+    termsKicker: '03 / 04',
+    termsTitle: 'Conditions du programme',
+    terms: [
+      "La base de commission est l’hébergement éligible après réductions et remboursements. Elle exclut le ménage, la TVA et les autres taxes.",
+      "Les nuits comptent le mois où la réservation est intégralement payée, même si l’arrivée est plus tard. Le taux du mois s’applique à toutes ces réservations.",
+      "Les remboursements ou rétrofacturations peuvent réduire la commission. Le montant définitif est fixé à la clôture et après rapprochement.",
+      "Laura vous inscrit. Vous recevez un lien à usage unique pour créer votre mot de passe ; le lien expire."
+    ],
+    joinTitle: 'Demander des informations et l’inscription',
+    joinText: "Laura inscrit chaque courtier. Elle envoie une invitation pour créer votre mot de passe ; ensuite vous entrez dans le portail avec votre code.",
+    joinCta: 'Demander l’inscription à Laura',
     login: "Portail courtiers",
-    cta: 'Demander mon lien sur WhatsApp',
-    wa: 'Bonjour, je souhaite devenir courtier AR Vacaciones et recevoir mon lien'
+    cta: 'Demander l’inscription',
+    wa: 'Bonjour, je souhaite devenir courtier AR Vacaciones. Merci de m’inscrire et de m’envoyer l’invitation pour créer mon mot de passe.'
   },
   de: {
     badge: 'Maklerprogramm',
@@ -250,13 +298,37 @@ export const BROKERS_I18N = {
       ['Sie erhalten Ihre Provision', "Jede Buchung über Ihren Link wird auf Ihren Namen registriert. Ihr Prozentsatz steigt mit den im Monat bezahlten Nächten."]
     ],
     termsTitle: 'Bedingungen',
-    terms: [
-      "1 bis 5 Nächte im Monat: 5 %. 6 bis 15: 6 %. 16 bis 30: 7 %. 31 oder mehr: 8 %. Der Monatssatz gilt für alle Buchungen dieses Monats.",
-      "Berechnet auf die Unterkunft, nach Rabatten und ohne Reinigung und MwSt., im Monat der vollständigen Zahlung.",
-      "Jede Provision wird geprüft; Stornierungen, Erstattungen, Rückbuchungen oder Betrugsverdacht können sie zurückhalten oder aufheben. Provisionszahlungen beginnen nach Freigabe der Betrugsprüfung."
+    title: ['Empfehlen Sie', 'Aufenthalte.', 'Wachsen Sie mit jeder', 'Buchung.'],
+    intro: 'Verbinden Sie Ihre Kunden mit Ferienwohnungen in der mexikanischen Karibik. Bitten Sie um Ihre Aufnahme und erhalten Sie Ihren persönlichen Link für die Direktbuchungen, die Sie erzeugen.',
+    note: 'Laura registriert Sie, Sie erhalten eine Einladung und legen Ihr Passwort selbst fest. Es wird kein Konto automatisch erstellt.',
+    commissionKicker: '01 / 04',
+    commissionTitle: 'Ihre Provision wächst mit Ihren Ergebnissen',
+    commissionLead: 'Nächte abgeschlossener und bezahlter Aufenthalte im Monat',
+    tiers: [['1–5 Nächte', '5 %'], ['6–11 Nächte', '6 %'], ['12–20 Nächte', '7 %'], ['Mehr als 20 Nächte', '8 %']],
+    rateNote: 'Der erreichte Satz gilt für die gesamte berechtigte Unterkunft des Monats, nicht nur für die zusätzlichen Nächte.',
+    example: 'Bei 10 abgeschlossenen und bezahlten Nächten und 400 US$ berechtigter Unterkunft beträgt Ihre Provision 6 %: 24 US$.',
+    examplePay: '24 US$',
+    howKicker: '02 / 04',
+    howTitle: 'So funktioniert es',
+    steps: [
+      ['Aufnahme anfragen', 'Schreiben Sie uns. Laura nimmt Sie ins Netzwerk auf; es wird kein Konto automatisch erstellt.'],
+      ['Link und Code erhalten', 'Sie erhalten eine Einladung, um Ihr Passwort festzulegen. Danach öffnen Sie das Portal und kopieren Ihren Link.'],
+      ['Teilen und Buchungen erzeugen', 'Senden Sie den Link an Ihre Kunden, damit sie Verfügbarkeit, Preis und Bedingungen der Direktbuchung prüfen.'],
+      ['Nach Abstimmung auszahlen', 'Zugeordnete Buchungen, vollständige Zahlungen, abgeschlossene Aufenthalte und mögliche Stornos oder Anpassungen werden geprüft.']
     ],
+    termsKicker: '03 / 04',
+    termsTitle: 'Programmbedingungen',
+    terms: [
+      'Die Provisionsbasis ist die berechtigte Unterkunft nach Rabatten und Erstattungen. Reinigung, MwSt. und andere Steuern sind nicht enthalten.',
+      'Nächte zählen in dem Monat, in dem die Buchung vollständig bezahlt wird, auch wenn die Anreise später ist. Der Monatssatz gilt für alle diese Buchungen.',
+      'Erstattungen oder Rückbuchungen können die Provision mindern. Der endgültige Betrag steht nach Monatsabschluss und Abstimmung fest.',
+      'Laura registriert Sie. Sie erhalten einen einmaligen Link, um Ihr Passwort festzulegen; der Link läuft ab.'
+    ],
+    joinTitle: 'Informationen und Aufnahme anfragen',
+    joinText: 'Laura registriert jeden Makler. Sie sendet eine Einladung zum Festlegen des Passworts; danach treten Sie mit Ihrem Code ins Portal ein.',
+    joinCta: 'Laura um Aufnahme bitten',
     login: "Maklerportal",
-    cta: 'Meinen Link per WhatsApp anfordern',
-    wa: 'Hallo, ich möchte Makler bei AR Vacaciones werden und meinen Link erhalten'
+    cta: 'Aufnahme anfragen',
+    wa: 'Hallo, ich möchte Makler bei AR Vacaciones werden. Bitte registrieren Sie mich und senden Sie die Einladung, damit ich mein Passwort festlegen kann.'
   }
 }

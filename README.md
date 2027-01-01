@@ -60,8 +60,7 @@ npm run dev
 
 ## Acceso admin
 
-- Email: `admin@arvacaciones.com`
-- Password: `Admin123!`
+El correo y la contraseña del administrador se configuran solo en el servidor (`ADMIN_EMAIL` y `ADMIN_PASSWORD`). No van en este repositorio.
 
 ## Activar Smoobu
 
@@ -79,5 +78,5 @@ Cuando pongas el `smoobuApartmentId` en cada propiedad desde el admin, el buscad
 ## Notas
 
 - Los datos demo están en `server/src/data/properties.json`.
-- Los leads de contacto se guardan en `server/src/data/inquiries.json`.
-- No hay base de datos todavía; se dejó una base clara para dar el siguiente paso sin romper el diseño.
+- En producción, brokers, reservas pendientes y mensajes se guardan en Postgres (`DATABASE_URL`). Sin esa variable se usan JSON locales, que en Render se borran al reiniciar.
+- La primera vez que arranca con `DATABASE_URL`, importa los JSON que aún existan en disco.

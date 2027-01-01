@@ -54,6 +54,7 @@ function Layout() {
         <Route path="/booking/success" element={<BookingSuccessPage />} />
         <Route path="/brokers" element={<BrokersPage />} />
         <Route path="/portal" element={<PortalPage />} />
+        <Route path="/portal/invitar/:token" element={<PortalPage />} />
         <Route path="/terminos" element={<LegalPage page="terminos" />} />
         <Route path="/privacidad" element={<LegalPage page="privacidad" />} />
         <Route path="/cancelacion" element={<LegalPage page="cancelacion" />} />

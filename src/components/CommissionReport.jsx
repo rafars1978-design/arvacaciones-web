@@ -7,7 +7,7 @@ function CommissionReport({ report, manager, actions }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        {report.closed ? 'Mes cerrado.' : 'Mes en curso: el porcentaje es provisional hasta que termine.'} Importes en pesos sobre el hospedaje, sin limpieza ni IVA. Ninguna comisión está autorizada para pago todavía.
+        {report.closed ? 'Mes cerrado.' : 'Mes en curso: el porcentaje es provisional hasta que termine.'} Importes en pesos sobre el hospedaje, sin limpieza ni IVA. {report.payoutsEnabled ? 'Los pagos autorizados se marcan con fecha y referencia.' : 'Los pagos siguen bloqueados hasta que el administrador los autorice.'}
       </p>
       {report.totals.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
